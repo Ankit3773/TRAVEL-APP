@@ -92,6 +92,11 @@ public class BookingSchemaConfig {
             executeIfPossible(
                     "CREATE INDEX IF NOT EXISTS idx_bookings_schedule_status "
                             + "ON bookings(trip_schedule_id, booking_status)");
+            // Hibernate's update mode should add uk_bookings_pnr itself; this makes sure Postgres has
+            // a unique index on pnr even if it did not (multiple NULLs are allowed).
+            executeIfPossible(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uk_bookings_pnr_idx "
+                            + "ON bookings(pnr) WHERE pnr IS NOT NULL");
         };
     }
 

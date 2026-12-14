@@ -38,6 +38,19 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         "bookingSeats",
         "bookingSeats.seat"
     })
+    Optional<Booking> findDetailedByPnr(String pnr);
+
+    boolean existsByPnr(String pnr);
+
+    @EntityGraph(attributePaths = {
+        "tripSchedule",
+        "tripSchedule.route",
+        "tripSchedule.bus",
+        "bookedByUser",
+        "cancelledByUser",
+        "bookingSeats",
+        "bookingSeats.seat"
+    })
     List<Booking> findByBookedByUserEmailIgnoreCaseAndBookingStatusNotOrderByBookedAtDesc(
             String email, BookingStatus excludedStatus);
 

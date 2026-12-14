@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,7 +23,9 @@ import lombok.Setter;
 @Getter
 @Setter
 @Entity
-@Table(name = "bookings")
+@Table(
+        name = "bookings",
+        uniqueConstraints = @UniqueConstraint(name = "uk_bookings_pnr", columnNames = "pnr"))
 public class Booking {
 
     @Id
@@ -39,6 +42,11 @@ public class Booking {
     @JoinColumn(name = "booked_by_user_id")
     @JsonIgnore
     private AppUser bookedByUser;
+
+    // Customer-facing reference (PnrGenerator), set when the booking is confirmed. Null while a
+    // seat is only locked and on bookings made before PNRs existed. Unique; NULLs never clash.
+    @Column(name = "pnr", length = 10)
+    private String pnr;
 
     @Column(nullable = false, length = 80)
     private String passengerName;

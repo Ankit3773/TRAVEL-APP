@@ -71,6 +71,7 @@ public class BookingService {
     private final UserRepository userRepository;
     private final RouteReviewRepository routeReviewRepository;
     private final BookingCutoffPolicy bookingCutoff;
+    private final PnrGenerator pnrGenerator;
 
     @Value("${app.booking.lock-minutes:5}")
     private long seatLockMinutes;
@@ -227,6 +228,7 @@ public class BookingService {
         booking.setPaymentMode(request.getPaymentMode());
         booking.setBookingStatus(BookingStatus.BOOKED);
         booking.setLockExpiresAt(null);
+        assignPnr(booking);
 
         Booking saved = bookingRepository.save(booking);
         return toBookingResponse(saved);
@@ -502,6 +504,13 @@ public class BookingService {
         return booking;
     }
 
+    /** A booking gets its PNR when it is confirmed (paid online or pay-on-board), never while locked. */
+    private void assignPnr(Booking booking) {
+        if (booking.getPnr() == null) {
+            booking.setPnr(pnrGenerator.generateUnique(bookingRepository::existsByPnr));
+        }
+    }
+
     private void markLocked(Booking booking, LocalDateTime now) {
         booking.setBookingStatus(BookingStatus.LOCKED);
         booking.setLockExpiresAt(now.plusMinutes(seatLockMinutes));
@@ -692,6 +701,7 @@ public class BookingService {
         booking.setBookingStatus(BookingStatus.BOOKED);
         booking.setLockExpiresAt(null);
         booking.setGuestTokenHash(null); // the guest token only ever opens an unconfirmed lock
+        assignPnr(booking);
         Booking saved = bookingRepository.save(booking);
         return toBookingResponse(saved);
     }
@@ -727,6 +737,7 @@ public class BookingService {
         List<Integer> seatNumbers = extractActiveSeatNumbers(booking);
         return BookingResponse.builder()
                 .bookingId(booking.getId())
+                .pnr(booking.getPnr())
                 .tripScheduleId(booking.getTripSchedule().getId())
                 .travelDate(booking.getTripSchedule().getTravelDate())
                 .departureTime(booking.getTripSchedule().getDepartureTime())
@@ -760,6 +771,7 @@ public class BookingService {
         List<Integer> seatNumbers = extractActiveSeatNumbers(booking);
         return BookingHistoryResponse.builder()
                 .bookingId(booking.getId())
+                .pnr(booking.getPnr())
                 .tripScheduleId(booking.getTripSchedule().getId())
                 .routeId(booking.getTripSchedule().getRoute().getId())
                 .travelDate(booking.getTripSchedule().getTravelDate())

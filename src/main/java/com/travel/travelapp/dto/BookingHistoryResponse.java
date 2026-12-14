@@ -16,6 +16,7 @@ import lombok.Getter;
 @Builder
 public class BookingHistoryResponse {
     private Long bookingId;
+    private String pnr;
     private Long tripScheduleId;
     private Long routeId;
     private LocalDate travelDate;
