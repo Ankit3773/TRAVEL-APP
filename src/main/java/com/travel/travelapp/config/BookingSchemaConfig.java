@@ -18,6 +18,10 @@ public class BookingSchemaConfig {
     @Bean
     public CommandLineRunner bookingSchemaRunner() {
         return args -> {
+            // Guest bookings have no user. ddl-auto=update never relaxes an existing NOT NULL, so do
+            // it here, before the Postgres-only block: H2 (local file DB) accepts the same syntax.
+            executeIfPossible("ALTER TABLE bookings ALTER COLUMN booked_by_user_id DROP NOT NULL");
+
             try {
                 DataSource dataSource = jdbcTemplate.getDataSource();
                 if (dataSource != null) {
@@ -88,6 +92,11 @@ public class BookingSchemaConfig {
             executeIfPossible(
                     "CREATE INDEX IF NOT EXISTS idx_bookings_schedule_status "
                             + "ON bookings(trip_schedule_id, booking_status)");
+            // Hibernate's update mode should add uk_bookings_pnr itself; this makes sure Postgres has
+            // a unique index on pnr even if it did not (multiple NULLs are allowed).
+            executeIfPossible(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uk_bookings_pnr_idx "
+                            + "ON bookings(pnr) WHERE pnr IS NOT NULL");
         };
     }
 

@@ -3,9 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Compare buses, fares and departure times on Narayan Travels routes across Bihar, pick your seat and book online or pay on board." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Narayan Travels" />
+  <meta property="og:title" content="Book a bus seat | Narayan Travels" />
+  <meta property="og:description" content="Compare buses, fares and departure times on Narayan Travels routes across Bihar, pick your seat and book online or pay on board." />
   <title>NARAYAN TRAVELS - Bus Results</title>
   <link rel="icon" type="image/png" href="/logo-narayan-travels.png?v=2" />
-  <link rel="stylesheet" href="/styles.css?v=20261209-2" />
+  <link rel="stylesheet" href="/styles.css?v=20261214-3" />
   <link rel="stylesheet" href="/auth-ui.css?v=1" />
 </head>
 <body data-page="results">
@@ -13,7 +18,7 @@
   <div class="bg-shape bg-shape-2"></div>
   <div class="bg-shape bg-shape-3"></div>
 
-  <header class="hero-shell">
+  <header class="hero-shell hero-compact">
     <div class="hero-bar">
       <div class="brand-lockup">
         <div class="logo-panel">
@@ -104,14 +109,10 @@
                     <div class="women-copy">
                       <div class="women-icon" aria-hidden="true">👩🏻</div>
                       <div class="women-copy-main">
-                        <div class="women-title">Booking for women</div>
+                        <div class="women-title">Women's safety on board</div>
                         <p class="women-subtitle">Priority support and safety-focused travel for women on every bus.</p>
                       </div>
                     </div>
-                    <label class="toggle-switch" for="women-toggle">
-                      <input id="women-toggle" type="checkbox" />
-                      <span class="toggle-slider"></span>
-                    </label>
                   </div>
                   <details class="women-details">
                     <summary class="women-link">Know more</summary>
@@ -139,23 +140,6 @@
               </div>
             </form>
 
-            <div class="search-highlights">
-              <div class="highlight-card">
-                <span class="highlight-label">Tourism routes</span>
-                <strong id="tourism-count">0</strong>
-                <p>Dedicated Bihar sightseeing circuits.</p>
-              </div>
-              <div class="highlight-card">
-                <span class="highlight-label">Active route pairs</span>
-                <strong id="route-count">0</strong>
-                <p>Searchable intercity and tourism travel links.</p>
-              </div>
-              <div class="highlight-card">
-                <span class="highlight-label">Payment options</span>
-                <strong>2</strong>
-                <p>Pay on board or mock online checkout.</p>
-              </div>
-            </div>
             <div id="search-status" class="summary"></div>
           </section>
 
@@ -170,7 +154,7 @@
             <div class="results-search-shell">
               <div class="results-search-card">
                 <div class="results-search-segment">
-                  <span class="results-search-label">From -> To</span>
+                  <span class="results-search-label">From → To</span>
                   <strong id="bus-results-route">Loading route</strong>
                 </div>
                 <div class="results-search-segment">
@@ -188,9 +172,9 @@
               <div class="results-toolbar-group">
                 <label class="inline-control">Bus Type
                   <select id="schedule-filter-bus-type">
-                    <option value="">ALL</option>
+                    <option value="">All</option>
                     <option value="AC">AC</option>
-                    <option value="NON_AC">NON_AC</option>
+                    <option value="NON_AC">Non-AC</option>
                   </select>
                 </label>
                 <label class="inline-control">Route Type
@@ -243,7 +227,7 @@
             <div class="view-header-row">
               <div>
                 <h3>Select a seat and traveller details</h3>
-                <p class="hint">Seat data refreshes automatically while this page is open.</p>
+                <p class="hint">Seat availability updates automatically.</p>
               </div>
               <button type="button" id="back-to-buses" class="ghost-btn">Change bus</button>
             </div>
@@ -266,14 +250,27 @@
               <form id="booking-form" class="traveller-card hidden">
                 <h4>Traveller Details</h4>
                 <label>Seat Number<input id="book-seat" type="number" readonly /></label>
-                <label>Passenger Name<input id="book-name" type="text" required /></label>
-                <label>Passenger Phone<input id="book-phone" type="text" required /></label>
+                <label>Passenger Name<input id="book-name" type="text" maxlength="80" autocomplete="name" required /></label>
+                <div class="traveller-row">
+                  <label>Age<input id="book-age" type="number" min="1" max="120" inputmode="numeric" required /></label>
+                  <label>Gender
+                    <select id="book-gender" required>
+                      <option value="" disabled selected>Select</option>
+                      <option value="FEMALE">Female</option>
+                      <option value="MALE">Male</option>
+                      <option value="OTHER">Other</option>
+                    </select>
+                  </label>
+                </div>
+                <label>Mobile Number<input id="book-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number" required /></label>
+                <label>Email (optional)<input id="book-email" type="email" autocomplete="email" maxlength="120" placeholder="name@example.com" /></label>
                 <label>Payment Mode
                   <select id="book-payment">
-                    <option value="PAY_ON_BOARD">PAY_ON_BOARD</option>
-                    <option value="ONLINE">ONLINE</option>
+                    <option value="PAY_ON_BOARD">Pay on board</option>
+                    <option value="ONLINE">Pay online</option>
                   </select>
                 </label>
+                <p id="book-guest-hint" class="hint hidden">Booking without an account? Pay online now, or <button type="button" class="nt-link" data-nt-open-login>log in</button> to pay on board.</p>
                 <button type="submit">Continue</button>
               </form>
             </div>
@@ -317,8 +314,8 @@
               </div>
 
               <div class="payment-action-card">
-                <h4 id="payment-action-title">Payment Action</h4>
-                <p id="payment-action-copy" class="hint">Create a payment session or confirm pay-on-board.</p>
+                <h4 id="payment-action-title">Payment</h4>
+                <p id="payment-action-copy" class="hint">Choose how you&#39;d like to pay.</p>
                 <label id="payment-id-field" class="hidden">
                   <span id="payment-id-label">Payment ID</span>
                   <input id="payment-id-input" type="text" placeholder="Enter payment ID from gateway" autocomplete="off" />
@@ -382,10 +379,9 @@
         <div class="section-actions">
           <label class="inline-control">Status
             <select id="my-bookings-status">
-              <option value="">ALL</option>
-              <option value="BOOKED">BOOKED</option>
-              <option value="CANCELLED">CANCELLED</option>
-              <option value="LOCKED">LOCKED</option>
+              <option value="">All</option>
+              <option value="BOOKED">Booked</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
           </label>
           <button id="my-bookings-refresh" type="button" class="secondary compact-btn">Refresh</button>
@@ -556,7 +552,7 @@
           <label>Date<input id="admin-sch-date" type="date" required /></label>
           <label>Departure<input id="admin-sch-departure" type="time" required /></label>
           <label>Arrival<input id="admin-sch-arrival" type="time" required /></label>
-          <p class="admin-note">Fare auto-calculates from route distance: regular AC routes use Rs 3.00/km, regular non-AC routes use Rs 2.50/km, and tourism routes use Rs 5.00/km.</p>
+          <p class="admin-note">Fare auto-calculates from route distance: regular AC routes use ₹3.00/km, regular non-AC routes use ₹2.50/km, and tourism routes use ₹5.00/km.</p>
           <button type="submit">Add Schedule</button>
         </form>
       </div>
@@ -661,6 +657,6 @@
 
   <script src="/config.js"></script>
   <script src="/auth-ui.js?v=1"></script>
-  <script src="/app.js?v=20261209-2"></script>
+  <script src="/app.js?v=20261214-3"></script>
 </body>
 </html>

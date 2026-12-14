@@ -3,6 +3,8 @@ package com.travel.travelapp.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -39,4 +41,16 @@ public class BookingSeat {
 
     @Column(nullable = false)
     private Boolean active = true;
+
+    // The traveller in this seat. One seat holds one passenger, so the details live on the seat row.
+    // Nullable: bookings made before passenger details existed have none.
+    @Column(name = "passenger_name", length = 80)
+    private String passengerName;
+
+    @Column(name = "passenger_age")
+    private Integer passengerAge;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "passenger_gender", length = 10)
+    private Gender passengerGender;
 }

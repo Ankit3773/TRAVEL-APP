@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,7 +23,9 @@ import lombok.Setter;
 @Getter
 @Setter
 @Entity
-@Table(name = "bookings")
+@Table(
+        name = "bookings",
+        uniqueConstraints = @UniqueConstraint(name = "uk_bookings_pnr", columnNames = "pnr"))
 public class Booking {
 
     @Id
@@ -34,16 +37,31 @@ public class Booking {
     @JsonIgnore
     private TripSchedule tripSchedule;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "booked_by_user_id", nullable = false)
+    // Null for a guest booking (no account). BookingSchemaConfig drops the old NOT NULL.
+    @ManyToOne
+    @JoinColumn(name = "booked_by_user_id")
     @JsonIgnore
     private AppUser bookedByUser;
+
+    // Customer-facing reference (PnrGenerator), set when the booking is confirmed. Null while a
+    // seat is only locked and on bookings made before PNRs existed. Unique; NULLs never clash.
+    @Column(name = "pnr", length = 10)
+    private String pnr;
 
     @Column(nullable = false, length = 80)
     private String passengerName;
 
     @Column(nullable = false, length = 15)
     private String passengerPhone;
+
+    // Optional email a guest leaves for the ticket.
+    @Column(name = "contact_email", length = 120)
+    private String contactEmail;
+
+    // SHA-256 of the guest booking token while the guest's seat lock is open; cleared on confirmation.
+    @Column(name = "guest_token_hash", length = 64)
+    @JsonIgnore
+    private String guestTokenHash;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -90,4 +108,13 @@ public class Booking {
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
     private List<BookingSeat> bookingSeats;
+
+    public boolean isGuestBooking() {
+        return bookedByUser == null;
+    }
+
+    /** True when this booking belongs to the account with this email (never for a guest booking). */
+    public boolean isOwnedBy(String userEmail) {
+        return bookedByUser != null && userEmail != null && bookedByUser.getEmail().equalsIgnoreCase(userEmail);
+    }
 }

@@ -466,7 +466,9 @@
       { icon: 'route', label: 'Routes & fares', href: '/routes-guide.html' },
       { icon: 'bus', label: 'Travel experience', href: '/experience.html' },
       { icon: 'help', label: 'Help centre', href: '/help-center.html' },
-      { icon: 'cancel', label: 'Cancel ticket', href: myBookingsHref(), requiresLogin: true }
+      // Work without an account: PNR + mobile number on /ticket.html.
+      { icon: 'ticket', label: 'Find my ticket', href: '/ticket.html' },
+      { icon: 'cancel', label: 'Cancel ticket', href: '/ticket.html' }
     ];
     if (user && user.role === 'ADMIN') {
       moreItems.push({ icon: 'shield', label: 'Admin console', href: '/admin.html' });

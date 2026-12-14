@@ -203,7 +203,7 @@ function showBookingsStatus(message, tone = 'muted') {
 
 function formatAmount(amount) {
   if (amount == null) return '-';
-  return `Rs ${Number(amount).toFixed(0)}`;
+  return `₹${Number(amount).toFixed(0)}`;
 }
 
 function formatDisplayDate(isoDate) {
@@ -816,7 +816,7 @@ function renderBookings(pageData) {
       </div>
       <div class="row muted">
         <span>#${e(booking.bookingId)} | ${e(booking.busNumber)} | Seat(s) ${e(formatSeatNumbers(booking))}</span>
-        <span>${e(booking.bookedByEmail || 'Unknown customer')}</span>
+        <span>${booking.guestBooking ? `Guest · ${e(booking.passengerPhone)}` : e(booking.bookedByEmail || 'Unknown customer')}</span>
       </div>
       <div class="row muted">
         <span>${formatDisplayDate(booking.travelDate)} ${formatTime(booking.departureTime)} | Booked ${formatDateTime(booking.bookedAt)}</span>

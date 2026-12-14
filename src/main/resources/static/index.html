@@ -3,9 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Book AC and non-AC bus seats on Bihar routes like Patna to Gaya, charter a bus for a wedding, or book a heritage trip to Bodh Gaya, Rajgir and Nalanda." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Narayan Travels" />
+  <meta property="og:title" content="Narayan Travels | Bus tickets across Bihar" />
+  <meta property="og:description" content="Book AC and non-AC bus seats on Bihar routes like Patna to Gaya, charter a bus for a wedding, or book a heritage trip to Bodh Gaya, Rajgir and Nalanda." />
   <title>NARAYAN TRAVELS</title>
   <link rel="icon" type="image/png" href="/logo-narayan-travels.png?v=2" />
-  <link rel="stylesheet" href="/styles.css?v=20261209-2" />
+  <link rel="stylesheet" href="/styles.css?v=20261214-3" />
   <link rel="stylesheet" href="/auth-ui.css?v=1" />
 </head>
 <body>
@@ -13,7 +18,7 @@
   <div class="bg-shape bg-shape-2"></div>
   <div class="bg-shape bg-shape-3"></div>
 
-  <header class="hero-shell">
+  <header class="hero-shell hero-compact">
     <div class="hero-bar">
       <div class="brand-lockup">
         <img class="site-logo" src="/logo-narayan-travels.png?v=2" alt="Narayan Travels logo" />
@@ -32,7 +37,6 @@
         </div>
         <div class="hero-badges">
           <span class="hero-pill">Bihar routes</span>
-          <span class="hero-pill">Seat polling enabled</span>
           <span class="hero-pill">Marriage charter</span>
         </div>
       </div>
@@ -65,8 +69,7 @@
       <section class="card booking-shell full-width">
         <div class="workflow-head">
           <div>
-            <p class="section-tag">Customer Journey</p>
-            <h2>Book in five clear steps</h2>
+            <h2>Book your bus ticket</h2>
           </div>
           <div id="flow-status" class="flow-status">Start by searching a route.</div>
         </div>
@@ -83,9 +86,8 @@
           <div class="booking-main">
             <section id="view-search" class="flow-view active">
               <div class="view-copy">
-                <p class="section-tag">Home Page</p>
                 <h3>Find the next bus</h3>
-                <p>Use the search block to move into the booking flow. If the selected date has no service, the app falls back to the nearest available schedules.</p>
+                <p>Pick your route and date. If no bus runs that day, we show the next available trips.</p>
               </div>
 
               <form id="search-form" class="search-modern-form">
@@ -122,19 +124,6 @@
                     <input id="travel-date" type="date" class="sr-only-date" />
                   </div>
 
-                  <div class="search-segment women-segment">
-                    <div class="women-copy">
-                      <div class="women-icon" aria-hidden="true">👩🏻</div>
-                      <div>
-                        <div class="women-title">Booking for women</div>
-                        <button type="button" class="women-link">Know more</button>
-                      </div>
-                    </div>
-                    <label class="toggle-switch" for="women-toggle">
-                      <input id="women-toggle" type="checkbox" />
-                      <span class="toggle-slider"></span>
-                    </label>
-                  </div>
                 </div>
 
                 <div class="search-action-wrap">
@@ -142,32 +131,14 @@
                 </div>
               </form>
 
-              <div class="search-highlights">
-                <div class="highlight-card">
-                  <span class="highlight-label">Tourism routes</span>
-                  <strong id="tourism-count">0</strong>
-                  <p>Dedicated Bihar sightseeing circuits.</p>
-                </div>
-                <div class="highlight-card">
-                  <span class="highlight-label">Active route pairs</span>
-                  <strong id="route-count">0</strong>
-                  <p>Searchable intercity and tourism travel links.</p>
-                </div>
-                <div class="highlight-card">
-                  <span class="highlight-label">Payment options</span>
-                  <strong>2</strong>
-                  <p>Pay on board or mock online checkout.</p>
-                </div>
-              </div>
               <div id="search-status" class="summary"></div>
             </section>
 
             <section id="view-buses" class="flow-view hidden">
               <div class="view-header-row">
                 <div>
-                  <p class="section-tag">Bus List Page</p>
                   <h3>Available buses</h3>
-                  <p id="bus-list-copy" class="hint">Pick one schedule to open seat selection.</p>
+                  <p id="bus-list-copy" class="hint">Pick a bus to choose your seat.</p>
                 </div>
                 <button type="button" id="back-to-search" class="ghost-btn">Back to search</button>
               </div>
@@ -177,9 +148,8 @@
             <section id="view-seats" class="flow-view hidden">
               <div class="view-header-row">
                 <div>
-                  <p class="section-tag">Seat Selection Page</p>
                   <h3>Select a seat and traveller details</h3>
-                  <p class="hint">Seat data refreshes automatically while this page is open.</p>
+                  <p class="hint">Seat availability updates automatically.</p>
                 </div>
                 <button type="button" id="back-to-buses" class="ghost-btn">Change bus</button>
               </div>
@@ -202,14 +172,27 @@
                 <form id="booking-form" class="traveller-card hidden">
                   <h4>Traveller Details</h4>
                   <label>Seat Number<input id="book-seat" type="number" readonly /></label>
-                  <label>Passenger Name<input id="book-name" type="text" required /></label>
-                  <label>Passenger Phone<input id="book-phone" type="text" required /></label>
+                  <label>Passenger Name<input id="book-name" type="text" maxlength="80" autocomplete="name" required /></label>
+                  <div class="traveller-row">
+                    <label>Age<input id="book-age" type="number" min="1" max="120" inputmode="numeric" required /></label>
+                    <label>Gender
+                      <select id="book-gender" required>
+                        <option value="" disabled selected>Select</option>
+                        <option value="FEMALE">Female</option>
+                        <option value="MALE">Male</option>
+                        <option value="OTHER">Other</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label>Mobile Number<input id="book-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number" required /></label>
+                  <label>Email (optional)<input id="book-email" type="email" autocomplete="email" maxlength="120" placeholder="name@example.com" /></label>
                   <label>Payment Mode
                     <select id="book-payment">
-                      <option value="PAY_ON_BOARD">PAY_ON_BOARD</option>
-                      <option value="ONLINE">ONLINE</option>
+                      <option value="PAY_ON_BOARD">Pay on board</option>
+                      <option value="ONLINE">Pay online</option>
                     </select>
                   </label>
+                  <p id="book-guest-hint" class="hint hidden">Booking without an account? Pay online now, or <button type="button" class="nt-link" data-nt-open-login>log in</button> to pay on board.</p>
                   <button type="submit">Continue</button>
                 </form>
               </div>
@@ -219,9 +202,8 @@
             <section id="view-payment" class="flow-view hidden">
               <div class="view-header-row">
                 <div>
-                  <p class="section-tag">Payment Page</p>
                   <h3>Review and complete booking</h3>
-                  <p class="hint">ONLINE uses the mock gateway. PAY_ON_BOARD confirms without online capture.</p>
+                  <p class="hint">Check your trip details, then complete your booking.</p>
                 </div>
                 <button type="button" id="back-to-seats" class="ghost-btn">Back to seats</button>
               </div>
@@ -233,8 +215,8 @@
                 </div>
 
                 <div class="payment-action-card">
-                  <h4 id="payment-action-title">Payment Action</h4>
-                  <p id="payment-action-copy" class="hint">Create a payment session or confirm pay-on-board.</p>
+                  <h4 id="payment-action-title">Payment</h4>
+                  <p id="payment-action-copy" class="hint">Choose how you'd like to pay.</p>
                   <button id="payment-action-btn" type="button">Continue</button>
                   <div id="payment-status" class="summary"></div>
                 </div>
@@ -243,7 +225,6 @@
 
             <section id="view-confirmation" class="flow-view hidden">
               <div class="confirmation-shell">
-                <p class="section-tag">Booking Confirmation Page</p>
                 <h3>Booking completed</h3>
                 <p class="hint">Your seat is confirmed. Details are below.</p>
                 <div id="confirmation-card" class="confirmation-card"></div>
@@ -266,14 +247,6 @@
               </div>
             </div>
 
-            <div class="side-card">
-              <p class="section-tag">Flow Notes</p>
-              <ul class="notes-list">
-                <li>Search results become the dedicated bus list page.</li>
-                <li>Seat view auto-refreshes while active for near-real-time availability.</li>
-                <li>ONLINE goes through lock, checkout, and verify before confirmation.</li>
-              </ul>
-            </div>
           </aside>
         </div>
       </section>
@@ -281,15 +254,15 @@
       <section class="card" id="my-bookings-section">
         <div class="section-head section-head-split">
           <div>
-            <p class="section-tag">Customer History</p>
+            <p class="section-tag">Your trips</p>
             <h2>My bookings</h2>
           </div>
           <div class="section-actions">
             <label class="inline-control">Status
               <select id="my-bookings-status">
-                <option value="">ALL</option>
-                <option value="BOOKED">BOOKED</option>
-                <option value="CANCELLED">CANCELLED</option>
+                <option value="">All</option>
+                <option value="BOOKED">Booked</option>
+                <option value="CANCELLED">Cancelled</option>
               </select>
             </label>
             <button id="my-bookings-refresh" type="button" class="secondary compact-btn">Refresh</button>
@@ -303,7 +276,7 @@
       <section class="card">
         <div class="section-head">
           <div>
-            <p class="section-tag">Route Network</p>
+            <p class="section-tag">Where we go</p>
             <h2>Active routes</h2>
           </div>
         </div>
@@ -393,7 +366,7 @@
             <label>Date<input id="admin-sch-date" type="date" required /></label>
             <label>Departure<input id="admin-sch-departure" type="time" required /></label>
             <label>Arrival<input id="admin-sch-arrival" type="time" required /></label>
-            <p class="admin-note">Fare auto-calculates from route distance: regular AC routes use Rs 3.00/km, regular non-AC routes use Rs 2.50/km, and tourism routes use Rs 5.00/km.</p>
+            <p class="admin-note">Fare auto-calculates from route distance: regular AC routes use ₹3.00/km, regular non-AC routes use ₹2.50/km, and tourism routes use ₹5.00/km.</p>
             <button type="submit">Add Schedule</button>
           </form>
         </div>
@@ -469,7 +442,7 @@
             <span class="marriage-info-icon">💰</span>
             <div>
               <strong>Starting Price</strong>
-              <p>Rs 18,000 per 100 km (negotiable)</p>
+              <p>₹18,000 per 100 km (negotiable)</p>
             </div>
           </div>
           <div class="marriage-info-item">
@@ -539,134 +512,206 @@
     <div id="tab-tourism" class="tab-panel full-width hidden">
 
       <section class="card full-width tourism-section">
-        <div class="section-head">
-          <div>
+        <div class="tour-hero">
+          <div class="tour-hero-copy">
             <p class="section-tag">Bihar Tourism Charter</p>
-            <h2>Tourism Bus Booking</h2>
-            <p class="hint">AC charter bus for Bihar's top pilgrimage and heritage circuits. Departs from Patna. Rs 5/km, group up to 36 passengers.</p>
+            <h2>Explore Bihar's heritage by AC coach</h2>
+            <p class="hint">Trips from Patna to Bihar's great pilgrimage and heritage sites. Pick a destination, choose a date in the next 45 days, and we'll call you to confirm. No payment now.</p>
           </div>
+          <ul class="tour-hero-stats">
+            <li><strong>5</strong><span>Destinations</span></li>
+            <li><strong>36</strong><span>Seats per AC coach</span></li>
+            <li><strong>₹5</strong><span>Per km, per seat</span></li>
+            <li><strong>45</strong><span>Days bookable ahead</span></li>
+          </ul>
         </div>
 
-        <!-- Circuit Cards -->
+        <ol class="tour-steps" aria-label="How booking works">
+          <li><span>1</span>Choose a destination</li>
+          <li><span>2</span>Pick date and group size</li>
+          <li><span>3</span>We call to confirm</li>
+        </ol>
+
+        <h3 class="tour-block-title">Choose your destination</h3>
         <div class="circuit-grid">
-          <div class="circuit-card" data-circuit="Bodh Gaya" data-km="125">
-            <div class="circuit-icon">🕌</div>
-            <div class="circuit-info">
-              <strong>Bodh Gaya</strong>
+          <article class="circuit-card" data-circuit="Bodh Gaya" data-km="125" style="--circuit-color:#c2410c">
+            <div class="circuit-top">
+              <span class="circuit-icon" aria-hidden="true">☸️</span>
               <span class="circuit-km">125 km</span>
             </div>
-            <p class="circuit-desc">The holiest Buddhist site — where the Buddha attained enlightenment. Mahabodhi Temple UNESCO heritage.</p>
-            <div class="circuit-fare">Rs 625 / seat</div>
-            <button type="button" class="circuit-select-btn" data-circuit="Bodh Gaya" data-km="125">Select Circuit</button>
-          </div>
+            <h4>Bodh Gaya</h4>
+            <p class="circuit-desc">The holiest Buddhist site, where the Buddha attained enlightenment. Mahabodhi Temple, a UNESCO World Heritage Site.</p>
+            <div class="circuit-tags"><span>Buddhist</span><span>UNESCO</span></div>
+            <button type="button" class="circuit-guide-btn" data-guide="Bodh Gaya" aria-haspopup="dialog"><span aria-hidden="true">📜</span> History &amp; places to visit</button>
+            <div class="circuit-foot">
+              <div class="circuit-fare"><strong>₹625</strong><span>per seat</span></div>
+              <button type="button" class="circuit-select-btn" data-circuit="Bodh Gaya" aria-pressed="false">Select</button>
+            </div>
+          </article>
 
-          <div class="circuit-card" data-circuit="Rajgir" data-km="100">
-            <div class="circuit-icon">⛰️</div>
-            <div class="circuit-info">
-              <strong>Rajgir</strong>
+          <article class="circuit-card" data-circuit="Rajgir" data-km="100" style="--circuit-color:#15803d">
+            <div class="circuit-top">
+              <span class="circuit-icon" aria-hidden="true">⛰️</span>
               <span class="circuit-km">100 km</span>
             </div>
-            <p class="circuit-desc">Ancient capital of Magadha empire. Vishwa Shanti Stupa, Gridhrakuta Hill, and hot springs.</p>
-            <div class="circuit-fare">Rs 500 / seat</div>
-            <button type="button" class="circuit-select-btn" data-circuit="Rajgir" data-km="100">Select Circuit</button>
-          </div>
+            <h4>Rajgir</h4>
+            <p class="circuit-desc">Ancient capital of the Magadha empire. Vishwa Shanti Stupa, Gridhrakuta Hill and the hot springs.</p>
+            <div class="circuit-tags"><span>Hills</span><span>Hot springs</span></div>
+            <button type="button" class="circuit-guide-btn" data-guide="Rajgir" aria-haspopup="dialog"><span aria-hidden="true">📜</span> History &amp; places to visit</button>
+            <div class="circuit-foot">
+              <div class="circuit-fare"><strong>₹500</strong><span>per seat</span></div>
+              <button type="button" class="circuit-select-btn" data-circuit="Rajgir" aria-pressed="false">Select</button>
+            </div>
+          </article>
 
-          <div class="circuit-card" data-circuit="Nalanda" data-km="95">
-            <div class="circuit-icon">📚</div>
-            <div class="circuit-info">
-              <strong>Nalanda</strong>
+          <article class="circuit-card" data-circuit="Nalanda" data-km="95" style="--circuit-color:#9a3412">
+            <div class="circuit-top">
+              <span class="circuit-icon" aria-hidden="true">📚</span>
               <span class="circuit-km">95 km</span>
             </div>
-            <p class="circuit-desc">Ruins of the world's oldest university. UNESCO World Heritage Site, Nalanda Archaeological Museum.</p>
-            <div class="circuit-fare">Rs 475 / seat</div>
-            <button type="button" class="circuit-select-btn" data-circuit="Nalanda" data-km="95">Select Circuit</button>
-          </div>
+            <h4>Nalanda</h4>
+            <p class="circuit-desc">Ruins of the world's oldest university, a UNESCO World Heritage Site, and the Nalanda Archaeological Museum.</p>
+            <div class="circuit-tags"><span>History</span><span>UNESCO</span></div>
+            <button type="button" class="circuit-guide-btn" data-guide="Nalanda" aria-haspopup="dialog"><span aria-hidden="true">📜</span> History &amp; places to visit</button>
+            <div class="circuit-foot">
+              <div class="circuit-fare"><strong>₹475</strong><span>per seat</span></div>
+              <button type="button" class="circuit-select-btn" data-circuit="Nalanda" aria-pressed="false">Select</button>
+            </div>
+          </article>
 
-          <div class="circuit-card" data-circuit="Vaishali" data-km="60">
-            <div class="circuit-icon">🏛️</div>
-            <div class="circuit-info">
-              <strong>Vaishali</strong>
+          <article class="circuit-card" data-circuit="Vaishali" data-km="60" style="--circuit-color:#1f4f8f">
+            <div class="circuit-top">
+              <span class="circuit-icon" aria-hidden="true">🏛️</span>
               <span class="circuit-km">60 km</span>
             </div>
-            <p class="circuit-desc">Birthplace of Lord Mahavira and one of the world's first republics. Ashoka Pillar, Abhishek Pushkarini.</p>
-            <div class="circuit-fare">Rs 300 / seat</div>
-            <button type="button" class="circuit-select-btn" data-circuit="Vaishali" data-km="60">Select Circuit</button>
-          </div>
+            <h4>Vaishali</h4>
+            <p class="circuit-desc">Birthplace of Lord Mahavira and one of the world's first republics. Ashoka Pillar and Abhishek Pushkarini.</p>
+            <div class="circuit-tags"><span>Jain</span><span>History</span></div>
+            <button type="button" class="circuit-guide-btn" data-guide="Vaishali" aria-haspopup="dialog"><span aria-hidden="true">📜</span> History &amp; places to visit</button>
+            <div class="circuit-foot">
+              <div class="circuit-fare"><strong>₹300</strong><span>per seat</span></div>
+              <button type="button" class="circuit-select-btn" data-circuit="Vaishali" aria-pressed="false">Select</button>
+            </div>
+          </article>
 
-          <div class="circuit-card" data-circuit="Pawapuri" data-km="95">
-            <div class="circuit-icon">🪷</div>
-            <div class="circuit-info">
-              <strong>Pawapuri</strong>
+          <article class="circuit-card" data-circuit="Pawapuri" data-km="95" style="--circuit-color:#be185d">
+            <div class="circuit-top">
+              <span class="circuit-icon" aria-hidden="true">🪷</span>
               <span class="circuit-km">95 km</span>
             </div>
-            <p class="circuit-desc">Sacred Jain pilgrimage — where Lord Mahavira attained nirvana. Jalmandir temple on a lotus lake.</p>
-            <div class="circuit-fare">Rs 475 / seat</div>
-            <button type="button" class="circuit-select-btn" data-circuit="Pawapuri" data-km="95">Select Circuit</button>
-          </div>
+            <h4>Pawapuri</h4>
+            <p class="circuit-desc">Sacred Jain pilgrimage where Lord Mahavira attained nirvana. The Jalmandir temple on a lotus lake.</p>
+            <div class="circuit-tags"><span>Jain</span><span>Pilgrimage</span></div>
+            <button type="button" class="circuit-guide-btn" data-guide="Pawapuri" aria-haspopup="dialog"><span aria-hidden="true">📜</span> History &amp; places to visit</button>
+            <div class="circuit-foot">
+              <div class="circuit-fare"><strong>₹475</strong><span>per seat</span></div>
+              <button type="button" class="circuit-select-btn" data-circuit="Pawapuri" aria-pressed="false">Select</button>
+            </div>
+          </article>
         </div>
 
-        <!-- Booking Form -->
-        <div class="tourism-booking-grid">
-          <div class="tourism-info-panel card-inset">
-            <h3>Trip Details</h3>
-            <div class="tourism-detail-list">
-              <div class="tourism-detail-row">
-                <span class="td-icon">🚌</span>
-                <div><strong>Bus Type</strong><p>AC Coach — 36 seats</p></div>
-              </div>
-              <div class="tourism-detail-row">
-                <span class="td-icon">📍</span>
-                <div><strong>Departure</strong><p>Patna (as per schedule)</p></div>
-              </div>
-              <div class="tourism-detail-row">
-                <span class="td-icon">💰</span>
-                <div><strong>Rate</strong><p>Rs 5 per km (AC fleet)</p></div>
-              </div>
-              <div class="tourism-detail-row">
-                <span class="td-icon">👥</span>
-                <div><strong>Group Size</strong><p>1 to 36 passengers per bus</p></div>
-              </div>
+        <dialog id="tour-guide-dialog" class="tour-guide" aria-labelledby="tour-guide-title">
+          <div class="tour-guide-inner">
+            <button type="button" class="tour-guide-close" aria-label="Close">✕</button>
+            <figure class="tour-guide-hero">
+              <img id="tour-guide-hero-img" alt="" width="960" height="540" />
+              <figcaption>
+                <p id="tour-guide-tagline" class="tour-guide-tagline"></p>
+                <h3 id="tour-guide-title"></h3>
+                <p id="tour-guide-meta" class="tour-guide-meta"></p>
+              </figcaption>
+            </figure>
+
+            <div class="tour-guide-tabs" role="tablist" aria-label="Destination guide">
+              <button type="button" role="tab" id="tour-guide-tab-history" aria-controls="tour-guide-panel-history" aria-selected="true" data-guide-tab="history">History</button>
+              <button type="button" role="tab" id="tour-guide-tab-places" aria-controls="tour-guide-panel-places" aria-selected="false" tabindex="-1" data-guide-tab="places">Places to visit</button>
             </div>
 
-            <div id="tourism-calc-result" class="calc-result hidden" style="margin-top:18px">
-              <div class="calc-range-label">Selected Circuit</div>
-              <div id="tourism-calc-circuit" style="font-weight:700;font-size:1.1rem;color:var(--teal);text-align:center;margin-bottom:4px"></div>
-              <div class="calc-range-label" style="margin-top:8px">Fare per seat</div>
-              <div class="calc-range" style="font-size:1.4rem">
-                <span id="tourism-calc-fare"></span>
-              </div>
-              <p class="calc-note">Total for group = fare × group size</p>
+            <div id="tour-guide-panel-history" class="tour-guide-panel" role="tabpanel" aria-labelledby="tour-guide-tab-history"></div>
+            <div id="tour-guide-panel-places" class="tour-guide-panel" role="tabpanel" aria-labelledby="tour-guide-tab-places" hidden></div>
+
+            <div class="tour-guide-foot">
+              <p id="tour-guide-credits" class="tour-guide-credits"></p>
+              <button type="button" id="tour-guide-book" class="tour-submit">Book this trip</button>
             </div>
           </div>
+        </dialog>
 
-          <form id="tourism-inquiry-form" class="form tourism-form card-inset">
-            <h3>Book a Circuit</h3>
-            <label>Your Name <input id="tour-name" type="text" required placeholder="Full name" /></label>
-            <label>Phone Number <input id="tour-phone" type="tel" required placeholder="10-digit mobile number" /></label>
-            <label>Circuit / Destination
-              <select id="tour-circuit" required>
-                <option value="">— Select a circuit —</option>
-                <option value="Bodh Gaya" data-km="125">Bodh Gaya (125 km) — Rs 625/seat</option>
-                <option value="Rajgir"    data-km="100">Rajgir (100 km) — Rs 500/seat</option>
-                <option value="Nalanda"   data-km="95">Nalanda (95 km) — Rs 475/seat</option>
-                <option value="Vaishali"  data-km="60">Vaishali (60 km) — Rs 300/seat</option>
-                <option value="Pawapuri"  data-km="95">Pawapuri (95 km) — Rs 475/seat</option>
-              </select>
-            </label>
-            <label>Travel Date
-              <input id="tour-date" type="date" required />
-            </label>
-            <label>Group Size (passengers)
-              <input id="tour-group" type="number" min="1" max="36" required placeholder="Number of passengers (max 36)" />
-            </label>
-            <div id="tour-total-display" class="tour-total hidden">
-              <span class="tour-total-label">Estimated Total</span>
-              <span id="tour-total-amount" class="tour-total-amount"></span>
-            </div>
-            <label>Additional Message <textarea id="tour-message" rows="3" placeholder="Special requirements, pickup point details, accessibility needs…"></textarea></label>
-            <button type="submit">Submit Inquiry</button>
-            <div id="tourism-status" class="summary"></div>
+        <div class="tourism-booking-grid">
+          <form id="tourism-inquiry-form" class="tourism-form card-inset" novalidate>
+            <h3>Book your trip</h3>
+
+            <fieldset class="tour-fieldset">
+              <legend>Trip</legend>
+              <label>Destination
+                <select id="tour-circuit" required>
+                  <option value="">Select a destination</option>
+                  <option value="Bodh Gaya">Bodh Gaya (125 km), ₹625/seat</option>
+                  <option value="Rajgir">Rajgir (100 km), ₹500/seat</option>
+                  <option value="Nalanda">Nalanda (95 km), ₹475/seat</option>
+                  <option value="Vaishali">Vaishali (60 km), ₹300/seat</option>
+                  <option value="Pawapuri">Pawapuri (95 km), ₹475/seat</option>
+                </select>
+              </label>
+
+              <div class="tour-field">
+                <label for="tour-date">Travel date</label>
+                <input id="tour-date" type="date" required aria-describedby="tour-date-hint" />
+                <div class="tour-date-chips" role="group" aria-label="Quick dates">
+                  <button type="button" class="tour-chip" data-date-offset="0">Today</button>
+                  <button type="button" class="tour-chip" data-date-offset="1">Tomorrow</button>
+                  <button type="button" class="tour-chip" data-date-weekend="this">This Saturday</button>
+                  <button type="button" class="tour-chip" data-date-weekend="next">Next Saturday</button>
+                </div>
+                <p id="tour-date-hint" class="tour-field-hint"></p>
+              </div>
+
+              <div class="tour-field">
+                <label for="tour-group">Passengers</label>
+                <div class="tour-stepper">
+                  <button type="button" class="tour-step-btn" data-step="-1" aria-label="Fewer passengers">−</button>
+                  <input id="tour-group" type="number" min="1" max="36" step="1" value="1" required inputmode="numeric" />
+                  <button type="button" class="tour-step-btn" data-step="1" aria-label="More passengers">+</button>
+                </div>
+                <p class="tour-field-hint">1 to 36 passengers per coach.</p>
+              </div>
+            </fieldset>
+
+            <fieldset class="tour-fieldset">
+              <legend>Contact</legend>
+              <div class="tour-two-col">
+                <label>Your name <input id="tour-name" type="text" required maxlength="100" autocomplete="name" placeholder="Full name" /></label>
+                <label>Mobile number <input id="tour-phone" type="tel" required maxlength="10" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit mobile number" /></label>
+              </div>
+              <label><span>Message <span class="tour-optional">(optional)</span></span>
+                <textarea id="tour-message" rows="3" maxlength="500" placeholder="Pickup point, special requirements, accessibility needs"></textarea>
+              </label>
+            </fieldset>
+
+            <button type="submit" class="tour-submit">Send booking request</button>
+            <div id="tourism-status" class="summary" role="status" aria-live="polite"></div>
           </form>
+
+          <aside class="tour-summary card-inset" aria-label="Trip summary">
+            <h3>Your trip</h3>
+            <dl class="tour-summary-list">
+              <div><dt>Destination</dt><dd id="tour-sum-circuit">Not selected</dd></div>
+              <div><dt>Distance</dt><dd id="tour-sum-km">–</dd></div>
+              <div><dt>Date</dt><dd id="tour-sum-date">Not selected</dd></div>
+              <div><dt>Passengers</dt><dd id="tour-sum-group">1</dd></div>
+              <div><dt>Fare per seat</dt><dd id="tour-sum-fare">–</dd></div>
+            </dl>
+            <div class="tour-sum-total">
+              <span>Estimated total</span>
+              <strong id="tour-sum-total">–</strong>
+            </div>
+            <ul class="tour-included">
+              <li>AC coach, 36 seats</li>
+              <li>Departs from Patna (as per schedule)</li>
+              <li>Fare: ₹5 per km, per seat</li>
+              <li>No payment now. We call to confirm.</li>
+            </ul>
+          </aside>
         </div>
       </section>
 
@@ -687,6 +732,6 @@
 
   <script src="/config.js"></script>
   <script src="/auth-ui.js?v=1"></script>
-  <script src="/app.js?v=20261209-2"></script>
+  <script src="/app.js?v=20261214-3"></script>
 </body>
 </html>

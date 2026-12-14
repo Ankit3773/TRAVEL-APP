@@ -4,6 +4,9 @@ import com.travel.travelapp.dto.BookingHistoryResponse;
 import com.travel.travelapp.dto.BookingPageResponse;
 import com.travel.travelapp.dto.BookingResponse;
 import com.travel.travelapp.dto.CreateBookingRequest;
+import com.travel.travelapp.dto.GuestBookingRequest;
+import com.travel.travelapp.dto.GuestLockResponse;
+import com.travel.travelapp.dto.PassengerRequest;
 import com.travel.travelapp.dto.PaymentCheckoutResponse;
 import com.travel.travelapp.dto.SeatAvailabilityResponse;
 import com.travel.travelapp.dto.VerifyPaymentRequest;
@@ -27,6 +30,7 @@ import com.travel.travelapp.repository.SeatRepository;
 import com.travel.travelapp.repository.TripScheduleRepository;
 import com.travel.travelapp.repository.RouteReviewRepository;
 import com.travel.travelapp.repository.UserRepository;
+import com.travel.travelapp.util.PhoneNumbers;
 import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -36,6 +40,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -53,6 +58,9 @@ public class BookingService {
 
     private static final String SEAT_CONFLICT_MESSAGE = "Seat already booked for this schedule";
     private static final String ONLINE_PAYMENT_LOCK_MESSAGE = "ONLINE payments must use seat lock and payment checkout";
+    static final String INVALID_PHONE_MESSAGE = "Enter a valid 10-digit Indian mobile number";
+    // Same answer for a missing booking, someone else's booking and a wrong token: no hints.
+    private static final String GUEST_LOCK_NOT_FOUND_MESSAGE = "Booking not found";
     private static final List<BookingStatus> ACTIVE_SEAT_BLOCKING_STATUSES = List.of(
             BookingStatus.BOOKED, BookingStatus.CONFIRMED, BookingStatus.LOCKED);
 
@@ -63,6 +71,7 @@ public class BookingService {
     private final UserRepository userRepository;
     private final RouteReviewRepository routeReviewRepository;
     private final BookingCutoffPolicy bookingCutoff;
+    private final PnrGenerator pnrGenerator;
 
     @Value("${app.booking.lock-minutes:5}")
     private long seatLockMinutes;
@@ -127,36 +136,47 @@ public class BookingService {
         LocalDateTime now = LocalDateTime.now();
         purgeExpiredLocks(now);
 
-        TripSchedule schedule = tripScheduleRepository.findByIdForUpdate(request.getTripScheduleId())
-                .orElseThrow(() -> new ResourceNotFoundException("Schedule not found"));
-        ensureBookable(schedule);
-        AppUser user = requireUser(userEmail);
-
-        List<Integer> requestedSeatNumbers = validateSeatNumbers(
-                normalizeSeatNumbers(request.getSeatNumber(), request.getSeatNumbers()),
-                schedule.getBus().getTotalSeats());
-        Map<Integer, Seat> seatByNumber = loadScheduleSeats(schedule, requestedSeatNumbers);
-        ensureSeatsAreAvailable(schedule.getId(), requestedSeatNumbers, now, null);
-
-        Booking lockBooking = new Booking();
-        lockBooking.setTripSchedule(schedule);
-        lockBooking.setBookedByUser(user);
+        Booking lockBooking = newBookingForSeats(
+                request.getTripScheduleId(), request.getSeatNumber(), request.getSeatNumbers(),
+                request.getPassengers(), now);
+        lockBooking.setBookedByUser(requireUser(userEmail));
         lockBooking.setPassengerName(request.getPassengerName().trim());
         lockBooking.setPassengerPhone(request.getPassengerPhone().trim());
         lockBooking.setPaymentMode(request.getPaymentMode());
-        lockBooking.setPaymentStatus(PaymentStatus.PENDING);
         lockBooking.setPaymentGateway(request.getPaymentMode() == PaymentMode.ONLINE ? configuredPaymentGateway : null);
-        lockBooking.setPaymentSessionId(null);
-        lockBooking.setPaymentReference(null);
-        lockBooking.setPaidAt(null);
-        lockBooking.setAmount(calculateAmount(schedule.getBaseFare(), requestedSeatNumbers.size()));
-        lockBooking.setBookedAt(now);
-        lockBooking.setBookingStatus(BookingStatus.LOCKED);
-        lockBooking.setLockExpiresAt(now.plusMinutes(seatLockMinutes));
-        lockBooking.setBookingSeats(buildBookingSeats(lockBooking, requestedSeatNumbers, seatByNumber));
+        markLocked(lockBooking, now);
 
         Booking saved = bookingRepository.save(lockBooking);
         return toBookingResponse(saved);
+    }
+
+    /**
+     * Guest checkout, step 1: hold the seats for a customer without an account. Same schedule
+     * row lock and seat checks as a signed-in lock (newBookingForSeats); the returned token
+     * stands in for the login on the next steps.
+     */
+    @Transactional
+    public GuestLockResponse createGuestSeatLock(GuestBookingRequest request) {
+        String phone = PhoneNumbers.normalizeIndianMobile(request.getContactPhone())
+                .orElseThrow(() -> new BadRequestException(INVALID_PHONE_MESSAGE));
+
+        LocalDateTime now = LocalDateTime.now();
+        purgeExpiredLocks(now);
+
+        Booking lockBooking = newBookingForSeats(
+                request.getTripScheduleId(), null, request.getSeatNumbers(), request.getPassengers(), now);
+        String guestToken = GuestBookingTokens.newToken();
+        lockBooking.setBookedByUser(null);
+        lockBooking.setGuestTokenHash(GuestBookingTokens.hash(guestToken));
+        lockBooking.setPassengerName(request.getPassengers().get(0).getName().trim());
+        lockBooking.setPassengerPhone(phone);
+        lockBooking.setContactEmail(normalizeEmail(request.getContactEmail()));
+        lockBooking.setPaymentMode(PaymentMode.ONLINE);
+        lockBooking.setPaymentGateway(configuredPaymentGateway);
+        markLocked(lockBooking, now);
+
+        Booking saved = bookingRepository.save(lockBooking);
+        return new GuestLockResponse(toBookingResponse(saved), guestToken);
     }
 
     @Transactional(noRollbackFor = BookingClosedException.class)
@@ -170,7 +190,7 @@ public class BookingService {
             throw new BadRequestException("Booking is not in locked state");
         }
 
-        if (!isAdmin && !booking.getBookedByUser().getEmail().equalsIgnoreCase(userEmail)) {
+        if (!isAdmin && !booking.isOwnedBy(userEmail)) {
             throw new AccessDeniedException("You are not allowed to confirm this booking lock");
         }
 
@@ -199,33 +219,16 @@ public class BookingService {
         LocalDateTime now = LocalDateTime.now();
         purgeExpiredLocks(now);
 
-        TripSchedule schedule = tripScheduleRepository.findByIdForUpdate(request.getTripScheduleId())
-                .orElseThrow(() -> new ResourceNotFoundException("Schedule not found"));
-        ensureBookable(schedule);
-        AppUser user = requireUser(userEmail);
-
-        List<Integer> requestedSeatNumbers = validateSeatNumbers(
-                normalizeSeatNumbers(request.getSeatNumber(), request.getSeatNumbers()),
-                schedule.getBus().getTotalSeats());
-        Map<Integer, Seat> seatByNumber = loadScheduleSeats(schedule, requestedSeatNumbers);
-        ensureSeatsAreAvailable(schedule.getId(), requestedSeatNumbers, now, null);
-
-        Booking booking = new Booking();
-        booking.setTripSchedule(schedule);
-        booking.setBookedByUser(user);
+        Booking booking = newBookingForSeats(
+                request.getTripScheduleId(), request.getSeatNumber(), request.getSeatNumbers(),
+                request.getPassengers(), now);
+        booking.setBookedByUser(requireUser(userEmail));
         booking.setPassengerName(request.getPassengerName().trim());
         booking.setPassengerPhone(request.getPassengerPhone().trim());
         booking.setPaymentMode(request.getPaymentMode());
-        booking.setPaymentStatus(PaymentStatus.PENDING);
-        booking.setPaymentGateway(null);
-        booking.setPaymentSessionId(null);
-        booking.setPaymentReference(null);
-        booking.setPaidAt(null);
-        booking.setAmount(calculateAmount(schedule.getBaseFare(), requestedSeatNumbers.size()));
-        booking.setBookedAt(now);
         booking.setBookingStatus(BookingStatus.BOOKED);
         booking.setLockExpiresAt(null);
-        booking.setBookingSeats(buildBookingSeats(booking, requestedSeatNumbers, seatByNumber));
+        assignPnr(booking);
 
         Booking saved = bookingRepository.save(booking);
         return toBookingResponse(saved);
@@ -237,6 +240,18 @@ public class BookingService {
         purgeExpiredLocks(now);
 
         Booking booking = loadAccessibleBooking(bookingId, userEmail, isAdmin);
+        return startCheckout(booking, now);
+    }
+
+    /** Guest checkout, step 2. */
+    @Transactional(noRollbackFor = BookingClosedException.class)
+    public PaymentCheckoutResponse createGuestPaymentCheckout(Long bookingId, String guestToken) {
+        LocalDateTime now = LocalDateTime.now();
+        purgeExpiredLocks(now);
+        return startCheckout(loadGuestLock(bookingId, guestToken), now);
+    }
+
+    private PaymentCheckoutResponse startCheckout(Booking booking, LocalDateTime now) {
         ensureLockIsActiveForPayment(booking, now);
         ensureOpenOrReleaseLock(booking, booking.getTripSchedule());
         if (booking.getPaymentMode() != PaymentMode.ONLINE) {
@@ -270,6 +285,18 @@ public class BookingService {
         purgeExpiredLocks(now);
 
         Booking booking = loadAccessibleBooking(bookingId, userEmail, isAdmin);
+        return completePayment(booking, request, now);
+    }
+
+    /** Guest checkout, step 3: the payment is verified and the booking confirmed. */
+    @Transactional
+    public BookingResponse verifyGuestPayment(Long bookingId, VerifyPaymentRequest request, String guestToken) {
+        LocalDateTime now = LocalDateTime.now();
+        purgeExpiredLocks(now);
+        return completePayment(loadGuestLock(bookingId, guestToken), request, now);
+    }
+
+    private BookingResponse completePayment(Booking booking, VerifyPaymentRequest request, LocalDateTime now) {
         // No departure cutoff here: a lock taken before the cutoff that is still unexpired has
         // already been paid for at the gateway, so it must be confirmed, not refused.
         ensureLockIsActiveForPayment(booking, now);
@@ -295,7 +322,7 @@ public class BookingService {
         Booking booking = bookingRepository.findDetailedById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
 
-        if (!isAdmin && !booking.getBookedByUser().getEmail().equalsIgnoreCase(userEmail)) {
+        if (!isAdmin && !booking.isOwnedBy(userEmail)) {
             throw new AccessDeniedException("You are not allowed to view this booking");
         }
         if (booking.getBookingStatus() == BookingStatus.LOCKED
@@ -316,8 +343,19 @@ public class BookingService {
         if (booking.getBookingStatus() != BookingStatus.LOCKED) {
             throw new BadRequestException("Only locked bookings can be released");
         }
-        if (!isAdmin && !booking.getBookedByUser().getEmail().equalsIgnoreCase(userEmail)) {
+        if (!isAdmin && !booking.isOwnedBy(userEmail)) {
             throw new AccessDeniedException("You are not allowed to release this booking lock");
+        }
+        releaseLockInternal(booking);
+    }
+
+    /** A guest gives the held seats back (for example on leaving the payment step). */
+    @Transactional
+    public void releaseGuestSeatLock(Long bookingId, String guestToken) {
+        purgeExpiredLocks(LocalDateTime.now());
+        Booking booking = loadGuestLock(bookingId, guestToken);
+        if (booking.getBookingStatus() != BookingStatus.LOCKED) {
+            throw new BadRequestException("Only locked bookings can be released");
         }
         releaseLockInternal(booking);
     }
@@ -335,6 +373,15 @@ public class BookingService {
             return;
         }
 
+        markCancelled(booking, cancelledBy, now);
+    }
+
+    /**
+     * The cancellation rule, shared by the account cancel above and the PNR cancel in
+     * TicketService. {@code cancelledBy} is null when the cancel came through PNR + phone.
+     * A CANCELLED booking no longer blocks its seats (only LOCKED/BOOKED/CONFIRMED do).
+     */
+    public void markCancelled(Booking booking, AppUser cancelledBy, LocalDateTime now) {
         if (booking.getBookingStatus() == BookingStatus.CANCELLED) {
             throw new BadRequestException("Booking already cancelled");
         }
@@ -414,10 +461,79 @@ public class BookingService {
     private Booking loadAccessibleBooking(Long bookingId, String userEmail, boolean isAdmin) {
         Booking booking = bookingRepository.findDetailedById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
-        if (!isAdmin && !booking.getBookedByUser().getEmail().equalsIgnoreCase(userEmail)) {
+        if (!isAdmin && !booking.isOwnedBy(userEmail)) {
             throw new AccessDeniedException("You are not allowed to access this booking");
         }
         return booking;
+    }
+
+    /**
+     * The guest's own seat lock. The token is checked against the stored hash; it is cleared when
+     * the booking is confirmed, so after that the token opens nothing (PNR + phone is used instead).
+     */
+    private Booking loadGuestLock(Long bookingId, String guestToken) {
+        Booking booking = bookingRepository.findDetailedById(bookingId).orElse(null);
+        if (booking == null
+                || !booking.isGuestBooking()
+                || !GuestBookingTokens.matches(guestToken, booking.getGuestTokenHash())) {
+            throw new ResourceNotFoundException(GUEST_LOCK_NOT_FOUND_MESSAGE);
+        }
+        return booking;
+    }
+
+    /**
+     * Every path that sells seats starts here: it takes the PESSIMISTIC_WRITE lock on the
+     * trip_schedules row (so all lock/book requests for one trip run one at a time), checks the
+     * trip is still bookable and the seats are free, and returns an unsaved booking holding them.
+     * The caller fills in who is booking and the status, then saves inside the same transaction.
+     */
+    private Booking newBookingForSeats(
+            Long tripScheduleId,
+            Integer seatNumber,
+            List<Integer> seatNumbers,
+            List<PassengerRequest> passengers,
+            LocalDateTime now) {
+        TripSchedule schedule = tripScheduleRepository.findByIdForUpdate(tripScheduleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Schedule not found"));
+        ensureBookable(schedule);
+
+        List<Integer> requestedSeatNumbers = validateSeatNumbers(
+                normalizeSeatNumbers(seatNumber, seatNumbers),
+                schedule.getBus().getTotalSeats());
+        ensurePassengerPerSeat(passengers, requestedSeatNumbers.size());
+        Map<Integer, Seat> seatByNumber = loadScheduleSeats(schedule, requestedSeatNumbers);
+        ensureSeatsAreAvailable(schedule.getId(), requestedSeatNumbers, now, null);
+
+        Booking booking = new Booking();
+        booking.setTripSchedule(schedule);
+        booking.setPaymentStatus(PaymentStatus.PENDING);
+        booking.setAmount(calculateAmount(schedule.getBaseFare(), requestedSeatNumbers.size()));
+        booking.setBookedAt(now);
+        booking.setBookingSeats(buildBookingSeats(booking, requestedSeatNumbers, seatByNumber, passengers));
+        return booking;
+    }
+
+    /** A booking gets its PNR when it is confirmed (paid online or pay-on-board), never while locked. */
+    private void assignPnr(Booking booking) {
+        if (booking.getPnr() == null) {
+            booking.setPnr(pnrGenerator.generateUnique(bookingRepository::existsByPnr));
+        }
+    }
+
+    private void markLocked(Booking booking, LocalDateTime now) {
+        booking.setBookingStatus(BookingStatus.LOCKED);
+        booking.setLockExpiresAt(now.plusMinutes(seatLockMinutes));
+    }
+
+    /** Passenger details are optional for signed-in customers, but when sent there is one per seat. */
+    private void ensurePassengerPerSeat(List<PassengerRequest> passengers, int seatCount) {
+        if (passengers != null && !passengers.isEmpty() && passengers.size() != seatCount) {
+            throw new BadRequestException("Add one passenger for each selected seat");
+        }
+    }
+
+    private static String normalizeEmail(String email) {
+        return email == null || email.isBlank() ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
     // Enforce the booking horizon and the departure cutoff server-side, so the API can't be used
@@ -562,18 +678,28 @@ public class BookingService {
         }
     }
 
+    /** One row per seat, in ascending seat order; passenger i (if given) sits in the i-th seat. */
     private List<BookingSeat> buildBookingSeats(
-            Booking booking, List<Integer> requestedSeatNumbers, Map<Integer, Seat> seatByNumber) {
-        return requestedSeatNumbers.stream()
-                .sorted()
-                .map(seatNumber -> {
-                    BookingSeat bookingSeat = new BookingSeat();
-                    bookingSeat.setBooking(booking);
-                    bookingSeat.setSeat(seatByNumber.get(seatNumber));
-                    bookingSeat.setActive(true);
-                    return bookingSeat;
-                })
-                .toList();
+            Booking booking,
+            List<Integer> requestedSeatNumbers,
+            Map<Integer, Seat> seatByNumber,
+            List<PassengerRequest> passengers) {
+        List<Integer> sortedSeats = requestedSeatNumbers.stream().sorted().toList();
+        List<BookingSeat> bookingSeats = new ArrayList<>();
+        for (int i = 0; i < sortedSeats.size(); i++) {
+            BookingSeat bookingSeat = new BookingSeat();
+            bookingSeat.setBooking(booking);
+            bookingSeat.setSeat(seatByNumber.get(sortedSeats.get(i)));
+            bookingSeat.setActive(true);
+            if (passengers != null && i < passengers.size()) {
+                PassengerRequest passenger = passengers.get(i);
+                bookingSeat.setPassengerName(passenger.getName().trim());
+                bookingSeat.setPassengerAge(passenger.getAge());
+                bookingSeat.setPassengerGender(passenger.getGender());
+            }
+            bookingSeats.add(bookingSeat);
+        }
+        return bookingSeats;
     }
 
     private BigDecimal calculateAmount(BigDecimal baseFare, int seatsCount) {
@@ -583,6 +709,8 @@ public class BookingService {
     private BookingResponse finalizeLockedBooking(Booking booking) {
         booking.setBookingStatus(BookingStatus.BOOKED);
         booking.setLockExpiresAt(null);
+        booking.setGuestTokenHash(null); // the guest token only ever opens an unconfirmed lock
+        assignPnr(booking);
         Booking saved = bookingRepository.save(booking);
         return toBookingResponse(saved);
     }
@@ -618,6 +746,7 @@ public class BookingService {
         List<Integer> seatNumbers = extractActiveSeatNumbers(booking);
         return BookingResponse.builder()
                 .bookingId(booking.getId())
+                .pnr(booking.getPnr())
                 .tripScheduleId(booking.getTripSchedule().getId())
                 .travelDate(booking.getTripSchedule().getTravelDate())
                 .departureTime(booking.getTripSchedule().getDepartureTime())
@@ -651,6 +780,7 @@ public class BookingService {
         List<Integer> seatNumbers = extractActiveSeatNumbers(booking);
         return BookingHistoryResponse.builder()
                 .bookingId(booking.getId())
+                .pnr(booking.getPnr())
                 .tripScheduleId(booking.getTripSchedule().getId())
                 .routeId(booking.getTripSchedule().getRoute().getId())
                 .travelDate(booking.getTripSchedule().getTravelDate())
@@ -683,9 +813,10 @@ public class BookingService {
                         booking.getCancelledByUser() != null ? booking.getCancelledByUser().getName() : null)
                 .cancelledByEmail(
                         booking.getCancelledByUser() != null ? booking.getCancelledByUser().getEmail() : null)
-                .bookedByUserId(booking.getBookedByUser().getId())
-                .bookedByName(booking.getBookedByUser().getName())
-                .bookedByEmail(booking.getBookedByUser().getEmail())
+                .bookedByUserId(booking.isGuestBooking() ? null : booking.getBookedByUser().getId())
+                .bookedByName(booking.isGuestBooking() ? null : booking.getBookedByUser().getName())
+                .bookedByEmail(booking.isGuestBooking() ? booking.getContactEmail() : booking.getBookedByUser().getEmail())
+                .guestBooking(booking.isGuestBooking())
                 .reviewEligible(review != null || (
                         booking.getBookingStatus().isBookedState()
                                 && !booking.getTripSchedule().getTravelDate().isAfter(LocalDate.now())))

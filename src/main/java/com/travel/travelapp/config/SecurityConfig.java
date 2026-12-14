@@ -87,6 +87,7 @@ public class SecurityConfig {
                             "/help-center.html",
                             "/terms.html",
                             "/privacy.html",
+                            "/ticket.html",
                             "/styles.css",
                             "/auth-ui.css",
                             "/app.js",
@@ -94,7 +95,9 @@ public class SecurityConfig {
                             "/admin.js",
                             "/routes-guide.js",
                             "/config.js",
+                            "/ticket.js",
                             "/logo-narayan-travels.png",
+                            "/img/tourism/**",
                             "/error")
                     .permitAll()
                     // Spring OAuth2 redirect endpoints — must be public
@@ -117,6 +120,10 @@ public class SecurityConfig {
                             "/api/reviews/summary",
                             "/api/reviews/route/**")
                     .permitAll()
+                    // Guest checkout: ownership is proven by the X-Guest-Token header, not a login.
+                    .requestMatchers("/api/guest/**").permitAll()
+                    // Ticket lookup / cancel: ownership is proven by PNR + mobile number.
+                    .requestMatchers(HttpMethod.POST, "/api/tickets/lookup", "/api/tickets/cancel").permitAll()
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     .requestMatchers("/api/bookings/**").hasAnyRole("ADMIN", "CUSTOMER")
                     .anyRequest().authenticated())
@@ -153,7 +160,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(allowedOrigins.stream().map(String::trim).toList());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Request-Id"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Request-Id", "X-Guest-Token"));
         configuration.setExposedHeaders(List.of("X-Request-Id"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
