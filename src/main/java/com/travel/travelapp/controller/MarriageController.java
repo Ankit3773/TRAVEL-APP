@@ -5,9 +5,12 @@ import com.travel.travelapp.dto.MarriageInquiryResponse;
 import com.travel.travelapp.entity.MarriageBookingInquiry;
 import com.travel.travelapp.exception.BadRequestException;
 import com.travel.travelapp.repository.MarriageBookingInquiryRepository;
+import com.travel.travelapp.service.BookingCutoffPolicy;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.Month;
 import java.util.List;
 import java.util.Set;
@@ -34,6 +37,7 @@ public class MarriageController {
             Month.OCTOBER, Month.NOVEMBER, Month.DECEMBER);
 
     private final MarriageBookingInquiryRepository repository;
+    private final Clock clock;
 
     @PostMapping("/marriage/inquiries")
     @ResponseStatus(HttpStatus.CREATED)
@@ -85,6 +89,9 @@ public class MarriageController {
         }
         if (req.getWeddingDate() == null) {
             throw new BadRequestException("Wedding date is required.");
+        }
+        if (req.getWeddingDate().isBefore(LocalDate.ofInstant(clock.instant(), BookingCutoffPolicy.SERVICE_ZONE))) {
+            throw new BadRequestException("Wedding date cannot be in the past.");
         }
         Month month = req.getWeddingDate().getMonth();
         if (!VALID_MONTHS.contains(month)) {

@@ -95,6 +95,7 @@ public class SecurityConfig {
                             "/routes-guide.js",
                             "/config.js",
                             "/logo-narayan-travels.png",
+                            "/img/tourism/**",
                             "/error")
                     .permitAll()
                     // Spring OAuth2 redirect endpoints — must be public

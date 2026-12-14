@@ -5,10 +5,13 @@ import com.travel.travelapp.dto.TourismInquiryResponse;
 import com.travel.travelapp.entity.TourismBookingInquiry;
 import com.travel.travelapp.exception.BadRequestException;
 import com.travel.travelapp.repository.TourismBookingInquiryRepository;
+import com.travel.travelapp.service.BookingCutoffPolicy;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +31,9 @@ public class TourismController {
 
     private static final BigDecimal RATE_PER_KM = new BigDecimal("5.00");
     private static final int MAX_GROUP_SIZE = 36;
+    /** Charter trips can be booked from today (India time) for this many days, today included. */
+    public static final int BOOKING_WINDOW_DAYS = 45;
+    private static final DateTimeFormatter DISPLAY_DATE = DateTimeFormatter.ofPattern("d MMM yyyy");
 
     private static final Map<String, Integer> CIRCUIT_DISTANCES = Map.of(
             "Bodh Gaya",  125,
@@ -38,6 +44,7 @@ public class TourismController {
     );
 
     private final TourismBookingInquiryRepository repository;
+    private final Clock clock;
 
     @PostMapping("/tourism/inquiries")
     @ResponseStatus(HttpStatus.CREATED)
@@ -83,8 +90,14 @@ public class TourismController {
         if (req.getTravelDate() == null) {
             throw new BadRequestException("Travel date is required.");
         }
-        if (req.getTravelDate().isBefore(LocalDate.now())) {
+        LocalDate today = LocalDate.ofInstant(clock.instant(), BookingCutoffPolicy.SERVICE_ZONE);
+        LocalDate lastBookable = today.plusDays(BOOKING_WINDOW_DAYS - 1L);
+        if (req.getTravelDate().isBefore(today)) {
             throw new BadRequestException("Travel date cannot be in the past.");
+        }
+        if (req.getTravelDate().isAfter(lastBookable)) {
+            throw new BadRequestException("Tourism trips can be booked up to " + BOOKING_WINDOW_DAYS
+                    + " days ahead (last date: " + lastBookable.format(DISPLAY_DATE) + ").");
         }
         if (req.getGroupSize() == null || req.getGroupSize() < 1) {
             throw new BadRequestException("Group size must be at least 1.");
