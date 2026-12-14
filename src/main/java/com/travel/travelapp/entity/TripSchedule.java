@@ -1,6 +1,7 @@
 package com.travel.travelapp.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -77,4 +78,10 @@ public class TripSchedule {
     @OneToMany(mappedBy = "tripSchedule")
     @JsonIgnore
     private List<Booking> bookings;
+
+    // Boarding and dropping points (ScheduleStopService). REMOVE cascades so deleting a schedule
+    // deletes its stops; stops are otherwise written through TripScheduleStopRepository.
+    @OneToMany(mappedBy = "tripSchedule", cascade = CascadeType.REMOVE)
+    @JsonIgnore
+    private List<TripScheduleStop> stops;
 }

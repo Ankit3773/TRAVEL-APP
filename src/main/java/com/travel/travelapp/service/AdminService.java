@@ -56,6 +56,7 @@ public class AdminService {
     private final SeatRepository seatRepository;
     private final BookingRepository bookingRepository;
     private final BookingSeatRepository bookingSeatRepository;
+    private final ScheduleStopService scheduleStopService;
 
     public List<Route> getRoutes(boolean activeOnly) {
         return activeOnly
@@ -231,7 +232,9 @@ public class AdminService {
         schedule.setFareOverridden(request.getBaseFare() != null);
         schedule.setActive(true);
 
-        return tripScheduleRepository.save(schedule);
+        TripSchedule saved = tripScheduleRepository.save(schedule);
+        scheduleStopService.ensureStops(saved);
+        return saved;
     }
 
     @Transactional
@@ -273,7 +276,9 @@ public class AdminService {
         schedule.setFareOverridden(request.getBaseFare() != null);
         schedule.setActive(true);
 
-        return tripScheduleRepository.save(schedule);
+        TripSchedule saved = tripScheduleRepository.save(schedule);
+        scheduleStopService.ensureStops(saved);
+        return saved;
     }
 
     @Transactional
@@ -322,7 +327,9 @@ public class AdminService {
             schedule.setBaseFare(resolveScheduleFare(route, bus, request.getBaseFare()));
             schedule.setFareOverridden(request.getBaseFare() != null);
             schedule.setActive(true);
-            created.add(tripScheduleRepository.save(schedule));
+            TripSchedule saved = tripScheduleRepository.save(schedule);
+            scheduleStopService.ensureStops(saved);
+            created.add(saved);
         }
 
         return BulkCreateScheduleResponse.builder()

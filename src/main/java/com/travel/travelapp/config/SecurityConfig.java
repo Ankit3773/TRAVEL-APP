@@ -114,7 +114,7 @@ public class SecurityConfig {
                             "/api/buses",
                             "/api/schedules",
                             "/api/schedules/*/seats",
-                            "/api/schedules/*/cancellation-policy",
+                            "/api/schedules/*/cancellation-policy", "/api/schedules/*/stops",
                             "/api/marriage/inquiries",
                             "/api/tourism/inquiries",
                             "/api/reviews/highlights",

@@ -12,6 +12,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TripScheduleRepository extends JpaRepository<TripSchedule, Long> {
 
+    /** Active trips on {@code fromDate} or later (used to keep their boarding/dropping points in step). */
+    List<TripSchedule> findByActiveTrueAndTravelDateGreaterThanEqual(LocalDate fromDate);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select ts from TripSchedule ts where ts.id = :id")
     Optional<TripSchedule> findByIdForUpdate(Long id);
