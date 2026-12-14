@@ -20,12 +20,14 @@ Live: [`https://narayantravels.duckdns.org`](https://narayantravels.duckdns.org)
   - [Auth APIs](#auth-apis)
   - [Public APIs](#public-apis)
   - [Booking APIs](#booking-apis)
+  - [Guest Booking & Ticket APIs](#guest-booking--ticket-apis)
   - [Tourism & Marriage APIs](#tourism--marriage-apis)
   - [Review APIs](#review-apis)
   - [Admin APIs](#admin-apis)
 - [Sample Payloads](#sample-payloads)
 - [Fare Policy](#fare-policy)
 - [Double-booking Prevention](#double-booking-prevention)
+- [Guest Checkout & PNR](#guest-checkout--pnr)
 - [Observability](#observability)
 - [API Docs (Swagger)](#api-docs-swagger)
 - [Testing](#testing)
@@ -223,6 +225,15 @@ Notes:
 - Legacy `status=CONFIRMED` filters are normalized to `BOOKED` for backward compatibility.
 - Payment lifecycle: `paymentStatus` ∈ {`PENDING`, `PAID`}, `paymentGateway` ∈ {`MOCK`, `RAZORPAY`, `STRIPE`}.
 - For `paymentMode=ONLINE`, a direct `POST /api/bookings` is rejected — use the lock → checkout → verify flow.
+
+### Guest Booking & Ticket APIs
+No login needed. Details in [Guest Checkout & PNR](#guest-checkout--pnr).
+- `POST /api/guest/bookings/locks` — hold seats as a guest; returns `201 {booking, guestToken}`.
+- `POST /api/guest/bookings/locks/{bookingId}/payments/checkout` — header `X-Guest-Token`.
+- `POST /api/guest/bookings/locks/{bookingId}/payments/verify` — header `X-Guest-Token`; confirms and assigns a PNR.
+- `DELETE /api/guest/bookings/locks/{bookingId}` — header `X-Guest-Token`; releases the held seats.
+- `POST /api/tickets/lookup` — body `{pnr, phone}`; returns the ticket.
+- `POST /api/tickets/cancel` — body `{pnr, phone}`; cancels it and frees the seats.
 
 ### Tourism & Marriage APIs
 - `POST /api/tourism/inquiries` — submit a tourism circuit inquiry (public). Circuit must be one
@@ -432,6 +443,51 @@ Inquiry estimates:
 - Background cleanup of expired locks (`APP_BOOKING_LOCK_CLEANUP_MS`, default `60000`).
 - Conflict response (`409`) if any requested seat is already locked or booked.
 - Seats released on lock expiry, via the lock-release endpoint, or on booking cancellation.
+- Guest bookings go through the same code path (`BookingService.newBookingForSeats`), so they
+  get the same row lock and seat checks.
+
+---
+
+## Guest Checkout & PNR
+
+**Booking without an account.** A guest gives a 10-digit Indian mobile number (checked on the
+server by `PhoneNumbers`), an optional email, and name, age and gender for each passenger
+(at most 6 seats). Guests always pay online: lock → checkout → verify, the same steps and
+checks as a signed-in customer.
+
+**Guest token.** The lock response carries a random 256-bit `guestToken`. It stands in for the
+login on the checkout, verify and release calls (`X-Guest-Token` header). Only its SHA-256 is
+stored (`bookings.guest_token_hash`), it is compared in constant time, and it is cleared once
+the booking is confirmed. A missing booking, someone else's booking and a wrong token all
+return the same `404`.
+
+**PNR.** Every booking gets a PNR when it is confirmed (online or pay on board, guest or
+signed in): `NT` + 8 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no 0/O/1/I),
+generated with `SecureRandom`. `bookings.pnr` has a unique constraint and the generator
+retries up to 5 times on a collision. Bookings made before this change have no PNR.
+
+**Find / cancel a ticket** (`/ticket.html`). PNR + the mobile number used to book.
+A wrong PNR and a wrong phone return the same `404` ("No booking matches this PNR and mobile
+number"), so the endpoint does not reveal which PNRs exist. Both values go in a POST body to
+keep them out of URLs and access logs.
+
+**Rate limits (per IP, in memory).** `PublicEndpointRateLimiter`, sliding window:
+
+| Endpoint | Limit |
+|---|---|
+| `POST /api/tickets/lookup` | 10 per 10 minutes |
+| `POST /api/tickets/cancel` | 5 per hour |
+| `POST /api/guest/bookings/locks` | 10 per hour |
+
+Over the limit the API returns `429` with `Retry-After`. The counters live in memory, so they
+reset on restart and are per instance (fine for the single EC2 instance; several instances
+would need a shared store such as Redis).
+
+> **Known limitation: no OTP.** Knowing a PNR and its mobile number is enough to view **and
+> cancel** that ticket; the phone is not verified with a one-time code. Anyone who has seen a
+> ticket (a screenshot, a shared message) together with the phone number can cancel it.
+> The rate limits stop guessing, not that. The fix is to send an OTP to the booking's phone
+> before a cancel, which needs an SMS provider; until then, treat the PNR like a password.
 
 ---
 

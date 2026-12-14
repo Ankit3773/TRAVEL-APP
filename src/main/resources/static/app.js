@@ -706,8 +706,15 @@ function refreshPaymentAction() {
 }
 
 function renderConfirmation(booking) {
+  // The PNR (with the mobile number) is how the customer finds or cancels the ticket later.
+  const pnrRow = booking.pnr
+    ? `<div class="confirmation-row"><span>PNR</span><strong class="pnr-value">${e(booking.pnr)}</strong></div>`
+    : `<div class="confirmation-row"><span>Booking ID</span><strong>#${e(booking.bookingId)}</strong></div>`;
+  const pnrNote = booking.pnr
+    ? `<p class="hint confirmation-pnr-note">Save this PNR. With your mobile number it lets you <a href="/ticket.html?pnr=${encodeURIComponent(booking.pnr)}">find or cancel this ticket</a>, with or without an account.</p>`
+    : '';
   elements.confirmationCard.innerHTML = `
-    <div class="confirmation-row"><span>Booking ID</span><strong>#${e(booking.bookingId)}</strong></div>
+    ${pnrRow}
     <div class="confirmation-row"><span>Route</span><strong>${e(booking.source)} → ${e(booking.destination)}</strong></div>
     <div class="confirmation-row"><span>Bus</span><strong>${e(busTypeLabel(booking.busType))}</strong></div>
     <div class="confirmation-row"><span>Travel</span><strong>${formatDisplayDate(booking.travelDate)} | ${formatTime(booking.departureTime)}</strong></div>
@@ -716,6 +723,7 @@ function renderConfirmation(booking) {
     <div class="confirmation-row"><span>Status</span><strong>${e(bookingStatusLabel(booking.bookingStatus))}</strong></div>
     <div class="confirmation-row"><span>Payment</span><strong>${e(paymentLabel(booking))}</strong></div>
     <div class="confirmation-row"><span>Amount</span><strong>${formatAmount(booking.amount)}</strong></div>
+    ${pnrNote}
   `;
 }
 
@@ -791,7 +799,7 @@ function renderMyBookings(pageData) {
         <span>${e(paymentModeLabel(booking.paymentMode))}</span>
       </div>
       <div class="row">
-        <span class="muted">Booking #${e(booking.bookingId)}${booking.cancelledAt ? ` | Cancelled ${formatDateTime(booking.cancelledAt)}` : ''}</span>
+        <span class="muted">${booking.pnr ? `PNR ${e(booking.pnr)}` : `Booking #${e(booking.bookingId)}`}${booking.cancelledAt ? ` | Cancelled ${formatDateTime(booking.cancelledAt)}` : ''}</span>
         ${normalizeBookingStatus(booking.bookingStatus) === 'BOOKED'
           ? `<button type="button" data-cancel="${e(booking.bookingId)}">Cancel</button>`
           : '<span class="muted">Cancelled</span>'}
@@ -883,7 +891,7 @@ function renderAdminBookings(pageData) {
         <span class="info-pill">${e(normalizeBookingStatus(booking.bookingStatus))} | ${e(formatPaymentStatus(booking))}</span>
       </div>
       <div class="row muted">
-        <span>#${e(booking.bookingId)} | ${e(booking.busNumber)} | Seat(s) ${e(formatSeatNumbers(booking))}</span>
+        <span>#${e(booking.bookingId)}${booking.pnr ? ` | PNR ${e(booking.pnr)}` : ''} | ${e(booking.busNumber)} | Seat(s) ${e(formatSeatNumbers(booking))}</span>
         <span>${booking.guestBooking ? `Guest · ${e(booking.passengerPhone)}` : e(booking.bookedByEmail || 'Unknown customer')}</span>
       </div>
       <div class="row muted">

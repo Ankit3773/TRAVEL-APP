@@ -87,6 +87,7 @@ public class SecurityConfig {
                             "/help-center.html",
                             "/terms.html",
                             "/privacy.html",
+                            "/ticket.html",
                             "/styles.css",
                             "/auth-ui.css",
                             "/app.js",
@@ -94,6 +95,7 @@ public class SecurityConfig {
                             "/admin.js",
                             "/routes-guide.js",
                             "/config.js",
+                            "/ticket.js",
                             "/logo-narayan-travels.png",
                             "/img/tourism/**",
                             "/error")

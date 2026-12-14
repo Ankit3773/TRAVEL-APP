@@ -2579,3 +2579,42 @@ select {
     height: 52px;
   }
 }
+
+/* Find / cancel ticket page */
+.ticket-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 12px;
+}
+
+.ticket-result {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  max-width: 640px;
+}
+
+.pnr-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.08em;
+}
+
+.ticket-cancelled {
+  color: #b3261e;
+}
+
+.danger-btn {
+  background: #b3261e;
+}
+
+.confirmation-pnr-note {
+  margin: 4px 0 0;
+}
+
+@media (max-width: 560px) {
+  .ticket-form {
+    grid-template-columns: 1fr;
+  }
+}
