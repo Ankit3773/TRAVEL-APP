@@ -2437,3 +2437,130 @@ select {
 .google-signin-btn:active {
   background: #f1f5f9;
 }
+
+/* ── Phones (≤560px): search form on the first screen ──────────────────────
+   On a 375×812 phone the header, a five-row stepper and the intro text pushed
+   "Search buses" ~1320px down. Here the header becomes one row (logo, name,
+   Account), the stepper becomes five numbered dots with only the active label,
+   and From / To sit side by side. */
+@media (max-width: 560px) {
+  .hero-compact {
+    padding: 10px 12px 4px;
+  }
+
+  .hero-compact .hero-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 20px;
+  }
+
+  .hero-compact .brand-lockup {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .hero-compact .site-logo {
+    max-width: 52px;
+    max-height: 36px;
+  }
+
+  .hero-compact .eyebrow,
+  .hero-compact .subtitle,
+  .hero-compact .hero-badges {
+    display: none;
+  }
+
+  .hero-compact h1 {
+    font-size: 19px;
+    margin: 0;
+  }
+
+  .hero-compact .nt-hero-side {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  /* auth-ui.css pins the button to the corner below 900px; in one row it sits inline. */
+  .hero-compact .nt-header-account {
+    position: static;
+  }
+
+  .hero-compact .nt-account-btn {
+    min-height: 40px;
+    padding-right: 12px;
+  }
+
+  .hero-compact .nt-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .workflow-head {
+    margin-bottom: 10px;
+  }
+
+  .flow-status {
+    font-size: 13px;
+  }
+
+  .stepper {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .stepper li {
+    justify-content: center;
+    padding: 6px 4px;
+    border-radius: 12px;
+  }
+
+  .stepper li strong {
+    display: none;
+  }
+
+  .view-copy {
+    margin-bottom: 10px;
+  }
+
+  .view-copy p {
+    display: none;
+  }
+
+  .search-panel {
+    grid-template-columns: 1fr 1fr;
+    border-radius: 20px;
+  }
+
+  .search-panel .input-segment {
+    padding: 12px;
+    column-gap: 8px;
+  }
+
+  .search-panel .input-segment:first-child {
+    border-right: 1px solid rgba(218, 194, 160, 0.75);
+  }
+
+  .search-panel .input-segment input {
+    font-size: 17px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .search-panel .date-segment {
+    grid-column: 1 / -1;
+    padding: 12px;
+  }
+
+  .search-action-wrap {
+    margin-top: 10px;
+  }
+
+  .search-buses-btn {
+    height: 52px;
+  }
+}
