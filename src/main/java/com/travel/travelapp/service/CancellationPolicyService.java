@@ -37,16 +37,19 @@ public class CancellationPolicyService {
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule not found"));
         CancellationPolicy policy = policyFor(schedule.getRoute());
         LocalDateTime departure = bookingCutoff.departureAt(schedule);
+        LocalDateTime now = bookingCutoff.now(); // same Clock + Asia/Kolkata as RefundCalculator
 
         List<CancellationPolicyResponse.Row> rows = new ArrayList<>();
         Integer previousHours = null;
         for (RefundSlab slab : slabsFor(schedule.getRoute())) {
+            LocalDateTime from = previousHours == null ? null : departure.minusHours(previousHours);
+            LocalDateTime until = departure.minusHours(slab.minHoursBefore());
+            // Same edges as RefundCalculator: a row covers (from, until]; the 0-hour row ends
+            // just before departure.
+            boolean passed = slab.minHoursBefore() == 0 ? !now.isBefore(until) : now.isAfter(until);
+            boolean appliesNow = !passed && (from == null || now.isAfter(from));
             rows.add(new CancellationPolicyResponse.Row(
-                    slab.minHoursBefore(),
-                    previousHours,
-                    slab.refundPercent(),
-                    previousHours == null ? null : departure.minusHours(previousHours),
-                    departure.minusHours(slab.minHoursBefore())));
+                    slab.minHoursBefore(), previousHours, slab.refundPercent(), from, until, passed, appliesNow));
             previousHours = slab.minHoursBefore();
         }
         return new CancellationPolicyResponse(schedule.getId(), policy.getName(), departure, rows);

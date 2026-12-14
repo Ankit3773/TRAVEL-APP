@@ -149,6 +149,13 @@ function formatAmount(amount) {
   return `₹${Number(amount).toFixed(0)}`;
 }
 
+// Refunds can have paise (75% of ₹330 is ₹247.50), so never round them to whole rupees.
+function formatExactAmount(amount) {
+  if (amount == null) return '-';
+  const value = Number(amount);
+  return `₹${Number.isInteger(value) ? value : value.toFixed(2)}`;
+}
+
 function formatDateTime(dateTimeValue) {
   if (!dateTimeValue) return '-';
   const date = new Date(dateTimeValue);
@@ -638,6 +645,8 @@ async function loadSeats(scheduleId, activateStep = true, silent = false) {
     elements.bookingStatus.textContent = '';
   }
 
+  if (!silent) loadCancellationPolicy(scheduleId);
+
   try {
     const data = await api(`/api/schedules/${scheduleId}/seats`);
     renderSeats(data);
@@ -650,6 +659,40 @@ async function loadSeats(scheduleId, activateStep = true, silent = false) {
   } catch {
     elements.seatSummary.textContent = 'Failed to load seat availability.';
     elements.seatGrid.innerHTML = '';
+  }
+}
+
+// Refund table for the chosen trip (GET /api/schedules/{id}/cancellation-policy), shown before
+// booking. The rupee amounts are for one seat at this trip's fare.
+async function loadCancellationPolicy(scheduleId) {
+  const section = document.getElementById('cancellation-policy');
+  const body = document.getElementById('cancellation-policy-rows');
+  if (!section || !body) return;
+  section.classList.add('hidden');
+  try {
+    const policy = await api(`/api/schedules/${scheduleId}/cancellation-policy`);
+    if (state.selectedSchedule?.id !== Number(scheduleId)) return; // another bus was picked meanwhile
+    const fare = Number(state.selectedSchedule?.baseFare || 0);
+    body.innerHTML = policy.rows.map(row => {
+      const hours = row.maxHoursBefore == null
+        ? `${row.minHoursBefore}+ hrs before departure`
+        : row.minHoursBefore === 0
+          ? `Less than ${row.maxHoursBefore} hrs before departure`
+          : `${row.minHoursBefore}–${row.maxHoursBefore} hrs before departure`;
+      const when = row.maxHoursBefore == null
+        ? `Until ${formatDateTime(row.until)}`
+        : row.minHoursBefore === 0
+          ? `After ${formatDateTime(row.from)}, until departure`
+          : `After ${formatDateTime(row.from)}, until ${formatDateTime(row.until)}`;
+      const money = fare > 0 ? ` <span class="muted">(${formatExactAmount(Math.round(fare * row.refundPercent) / 100)} per seat)</span>` : '';
+      const rowClass = row.appliesNow ? ' class="is-current"' : row.passed ? ' class="is-passed"' : '';
+      const tag = row.appliesNow ? ' <span class="policy-tag">Now</span>' : row.passed ? ' <span class="muted">(passed)</span>' : '';
+      return `<tr${rowClass}><td><strong>${e(hours)}</strong>${tag}<br><span class="muted">${e(when)}</span></td>`
+        + `<td><strong>${e(row.refundPercent)}%</strong>${money}</td></tr>`;
+    }).join('');
+    section.classList.remove('hidden');
+  } catch {
+    // The policy table is extra information; booking still works without it.
   }
 }
 
@@ -799,7 +842,7 @@ function renderMyBookings(pageData) {
         <span>${e(paymentModeLabel(booking.paymentMode))}</span>
       </div>
       <div class="row">
-        <span class="muted">${booking.pnr ? `PNR ${e(booking.pnr)}` : `Booking #${e(booking.bookingId)}`}${booking.cancelledAt ? ` | Cancelled ${formatDateTime(booking.cancelledAt)}` : ''}</span>
+        <span class="muted">${booking.pnr ? `PNR ${e(booking.pnr)}` : `Booking #${e(booking.bookingId)}`}${booking.cancelledAt ? ` | Cancelled ${formatDateTime(booking.cancelledAt)}` : ''}${booking.refundAmount != null ? ` | Refund ${formatExactAmount(booking.refundAmount)} (${booking.refundPercent}%)` : ''}</span>
         ${normalizeBookingStatus(booking.bookingStatus) === 'BOOKED'
           ? `<button type="button" data-cancel="${e(booking.bookingId)}">Cancel</button>`
           : '<span class="muted">Cancelled</span>'}
@@ -815,7 +858,18 @@ function renderMyBookings(pageData) {
   elements.myBookings.querySelectorAll('[data-cancel]').forEach(button => {
     button.addEventListener('click', async () => {
       const bookingId = Number(button.dataset.cancel);
-      if (!window.confirm(`Cancel booking #${bookingId}? The seat will be released.`)) return;
+      let quote;
+      try {
+        // Ask first, so the customer sees the refund before deciding (nothing changes yet).
+        quote = await api(`/api/bookings/${bookingId}/refund-quote`, { auth: true });
+      } catch (err) {
+        alert(err.message);
+        return;
+      }
+      const refundLine = Number(quote.amountPaid) > 0
+        ? `You will get ${formatExactAmount(quote.refundAmount)} back (${quote.refundPercent}% refund).`
+        : 'Nothing was paid online, so there is no refund.';
+      if (!window.confirm(`Cancel this booking? ${refundLine} The seat will be released.`)) return;
 
       try {
         await api(`/api/bookings/${bookingId}`, { method: 'DELETE', auth: true });

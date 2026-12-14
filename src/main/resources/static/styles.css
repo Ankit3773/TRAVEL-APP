@@ -2624,3 +2624,73 @@ select {
   margin: 0 auto 32px;
   padding: 0 20px;
 }
+
+/* Cancellation policy table (seat selection) and cancel confirmation (ticket page) */
+.policy-card {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(221, 195, 156, 0.9);
+}
+
+.policy-card h4 {
+  margin: 0 0 8px;
+}
+
+.policy-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.policy-table th,
+.policy-table td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid rgba(221, 195, 156, 0.6);
+  vertical-align: top;
+}
+
+.policy-table th:last-child,
+.policy-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ticket-confirm {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fff4ef;
+  border: 1px solid #f0c2ad;
+}
+
+.ticket-confirm p {
+  margin: 0 0 10px;
+  font-weight: 700;
+}
+
+.ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.policy-table tr.is-passed {
+  opacity: 0.5;
+}
+
+.policy-table tr.is-current td {
+  background: rgba(236, 126, 38, 0.1);
+}
+
+.policy-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
