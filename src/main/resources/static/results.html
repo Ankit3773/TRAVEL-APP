@@ -10,7 +10,7 @@
   <meta property="og:description" content="Compare buses, fares and departure times on Narayan Travels routes across Bihar, pick your seat and book online or pay on board." />
   <title>NARAYAN TRAVELS - Bus Results</title>
   <link rel="icon" type="image/png" href="/logo-narayan-travels.png?v=2" />
-  <link rel="stylesheet" href="/styles.css?v=20261214-3" />
+  <link rel="stylesheet" href="/styles.css?v=20261214-4" />
   <link rel="stylesheet" href="/auth-ui.css?v=1" />
 </head>
 <body data-page="results">
@@ -63,8 +63,9 @@
         <li data-step="search"><span>1</span><strong>Search</strong></li>
         <li data-step="buses" class="active"><span>2</span><strong>Bus List</strong></li>
         <li data-step="seats"><span>3</span><strong>Seat Selection</strong></li>
-        <li data-step="payment"><span>4</span><strong>Payment</strong></li>
-        <li data-step="confirmation"><span>5</span><strong>Confirmation</strong></li>
+        <li data-step="points"><span>4</span><strong>Boarding</strong></li>
+        <li data-step="payment"><span>5</span><strong>Payment</strong></li>
+        <li data-step="confirmation"><span>6</span><strong>Confirmation</strong></li>
       </ol>
 
       <div class="booking-content-grid">
@@ -226,7 +227,7 @@
           <section id="view-seats" class="flow-view hidden">
             <div class="view-header-row">
               <div>
-                <h3>Select a seat and traveller details</h3>
+                <h3>Select a seat</h3>
                 <p class="hint">Seat availability updates automatically.</p>
               </div>
               <button type="button" id="back-to-buses" class="ghost-btn">Change bus</button>
@@ -247,34 +248,69 @@
                 </div>
               </div>
 
-              <form id="booking-form" class="traveller-card hidden">
-                <h4>Traveller Details</h4>
-                <label>Seat Number<input id="book-seat" type="number" readonly /></label>
-                <label>Passenger Name<input id="book-name" type="text" maxlength="80" autocomplete="name" required /></label>
-                <div class="traveller-row">
-                  <label>Age<input id="book-age" type="number" min="1" max="120" inputmode="numeric" required /></label>
-                  <label>Gender
-                    <select id="book-gender" required>
-                      <option value="" disabled selected>Select</option>
-                      <option value="FEMALE">Female</option>
-                      <option value="MALE">Male</option>
-                      <option value="OTHER">Other</option>
-                    </select>
-                  </label>
-                </div>
-                <label>Mobile Number<input id="book-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number" required /></label>
-                <label>Email (optional)<input id="book-email" type="email" autocomplete="email" maxlength="120" placeholder="name@example.com" /></label>
-                <label>Payment Mode
-                  <select id="book-payment">
-                    <option value="PAY_ON_BOARD">Pay on board</option>
-                    <option value="ONLINE">Pay online</option>
-                  </select>
-                </label>
-                <p id="book-guest-hint" class="hint hidden">Booking without an account? Pay online now, or <button type="button" class="nt-link" data-nt-open-login>log in</button> to pay on board.</p>
-                <button type="submit">Continue</button>
-              </form>
+              <div id="seat-continue" class="traveller-card seat-continue hidden">
+                <h4>Seat <span id="seat-continue-number">-</span> selected</h4>
+                <p class="hint">Next, choose where you get on and off.</p>
+                <button type="button" id="seat-continue-btn">Continue</button>
+              </div>
             </div>
             <div id="booking-status" class="summary"></div>
+            <section id="cancellation-policy" class="policy-card hidden" aria-labelledby="cancellation-policy-title">
+              <h4 id="cancellation-policy-title">Cancellation policy</h4>
+              <table class="policy-table">
+                <thead><tr><th scope="col">If you cancel</th><th scope="col">Refund</th></tr></thead>
+                <tbody id="cancellation-policy-rows"></tbody>
+              </table>
+              <p class="hint">Refunds are on the amount paid online. A ticket cannot be cancelled after the bus departs.</p>
+            </section>
+          </section>
+
+          <section id="view-points" class="flow-view hidden">
+            <div class="view-header-row">
+              <div>
+                <h3>Boarding and dropping points</h3>
+                <p class="hint">Choose where you get on and off, then add traveller details.</p>
+              </div>
+              <button type="button" id="back-to-seats-from-points" class="ghost-btn">Back to seats</button>
+            </div>
+            <p id="stops-sample-note" class="hint stops-sample-note hidden">These are sample stops for demonstration, not the operator's confirmed list.</p>
+            <div class="stops-shell">
+              <fieldset class="stop-list">
+                <legend>Boarding point</legend>
+                <div id="boarding-stop-list" class="stop-options"></div>
+              </fieldset>
+              <fieldset class="stop-list">
+                <legend>Dropping point</legend>
+                <div id="dropping-stop-list" class="stop-options"></div>
+              </fieldset>
+            </div>
+            <form id="booking-form" class="traveller-card hidden">
+              <h4>Traveller Details</h4>
+              <label>Seat Number<input id="book-seat" type="number" readonly /></label>
+              <label>Passenger Name<input id="book-name" type="text" maxlength="80" autocomplete="name" required /></label>
+              <div class="traveller-row">
+                <label>Age<input id="book-age" type="number" min="1" max="120" inputmode="numeric" required /></label>
+                <label>Gender
+                  <select id="book-gender" required>
+                    <option value="" disabled selected>Select</option>
+                    <option value="FEMALE">Female</option>
+                    <option value="MALE">Male</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </label>
+              </div>
+              <label>Mobile Number<input id="book-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number" required /></label>
+              <label>Email (optional)<input id="book-email" type="email" autocomplete="email" maxlength="120" placeholder="name@example.com" /></label>
+              <label>Payment Mode
+                <select id="book-payment">
+                  <option value="PAY_ON_BOARD">Pay on board</option>
+                  <option value="ONLINE">Pay online</option>
+                </select>
+              </label>
+              <p id="book-guest-hint" class="hint hidden">Booking without an account? Pay online now, or <button type="button" class="nt-link" data-nt-open-login>log in</button> to pay on board.</p>
+              <button type="submit">Continue</button>
+            </form>
+            <div id="points-status" class="summary"></div>
           </section>
 
           <section id="view-payment" class="flow-view hidden">
@@ -657,6 +693,6 @@
 
   <script src="/config.js"></script>
   <script src="/auth-ui.js?v=1"></script>
-  <script src="/app.js?v=20261214-3"></script>
+  <script src="/app.js?v=20261214-4"></script>
 </body>
 </html>

@@ -1,14 +1,14 @@
 package com.travel.travelapp.service;
 
+import com.travel.travelapp.dto.RefundQuoteResponse;
+import com.travel.travelapp.dto.StopResponse;
 import com.travel.travelapp.dto.TicketResponse;
 import com.travel.travelapp.entity.Booking;
 import com.travel.travelapp.entity.BookingSeat;
 import com.travel.travelapp.entity.BookingStatus;
-import com.travel.travelapp.exception.BadRequestException;
 import com.travel.travelapp.exception.ResourceNotFoundException;
 import com.travel.travelapp.repository.BookingRepository;
 import com.travel.travelapp.util.PhoneNumbers;
-import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -32,22 +32,25 @@ public class TicketService {
     static final String NOT_FOUND_MESSAGE = "No booking matches this PNR and mobile number";
 
     private final BookingRepository bookingRepository;
-    private final BookingService bookingService;
+    private final CancellationService cancellationService;
 
     @Transactional(readOnly = true)
     public TicketResponse findTicket(String pnr, String phone) {
         return toTicket(loadTicket(pnr, phone));
     }
 
-    /** Cancels through the same rule as an account cancel (BookingService.markCancelled). */
+    /** Cancels through the same rules as an account cancel (CancellationService), recording the refund. */
     @Transactional
     public TicketResponse cancelTicket(String pnr, String phone) {
         Booking booking = loadTicket(pnr, phone);
-        if (booking.getBookingStatus() == BookingStatus.CANCELLED) {
-            throw new BadRequestException("This booking is already cancelled");
-        }
-        bookingService.markCancelled(booking, null, LocalDateTime.now());
+        cancellationService.cancel(booking, null, false);
         return toTicket(booking);
+    }
+
+    /** What cancelling now would refund, so the page can say "You will get ₹X back" first. */
+    @Transactional(readOnly = true)
+    public RefundQuoteResponse quoteTicketCancellation(String pnr, String phone) {
+        return cancellationService.quoteResponse(loadTicket(pnr, phone), false);
     }
 
     private Booking loadTicket(String rawPnr, String rawPhone) {
@@ -98,6 +101,8 @@ public class TicketService {
                 schedule.getArrivalTime(),
                 schedule.getBoardingPoint(),
                 schedule.getDroppingPoint(),
+                StopResponse.of(booking.getBoardingStop()),
+                StopResponse.of(booking.getDroppingStop()),
                 schedule.getBus().getBusType().name(),
                 passengers,
                 booking.getAmount(),
@@ -105,6 +110,8 @@ public class TicketService {
                 booking.getPaymentStatus(),
                 booking.getBookedAt(),
                 booking.getCancelledAt(),
+                booking.getRefundAmount(),
+                booking.getRefundPercent(),
                 status == BookingStatus.BOOKED);
     }
 

@@ -6,6 +6,7 @@ import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -48,6 +49,16 @@ public class Booking {
     @Column(name = "pnr", length = 10)
     private String pnr;
 
+    // Where the passenger gets on and off; both belong to tripSchedule (checked by
+    // ScheduleStopService). Null on bookings made before stops existed.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "boarding_stop_id")
+    private TripScheduleStop boardingStop;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "dropping_stop_id")
+    private TripScheduleStop droppingStop;
+
     @Column(nullable = false, length = 80)
     private String passengerName;
 
@@ -89,6 +100,18 @@ public class Booking {
 
     @Column(nullable = false)
     private LocalDateTime bookedAt;
+
+    // Refund decided at cancellation (RefundCalculator), stored as a snapshot: a later change to
+    // the cancellation policy must not change what an old cancellation was promised.
+    // All three stay null until the booking is cancelled.
+    @Column(name = "refund_amount", precision = 10, scale = 2)
+    private BigDecimal refundAmount;
+
+    @Column(name = "refund_percent")
+    private Integer refundPercent;
+
+    @Column(name = "refund_slab_min_hours")
+    private Integer refundSlabMinHours;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "booking_status", nullable = false, length = 20)

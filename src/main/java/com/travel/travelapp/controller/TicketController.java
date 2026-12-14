@@ -1,5 +1,6 @@
 package com.travel.travelapp.controller;
 
+import com.travel.travelapp.dto.RefundQuoteResponse;
 import com.travel.travelapp.dto.TicketLookupRequest;
 import com.travel.travelapp.dto.TicketResponse;
 import com.travel.travelapp.service.PublicEndpointRateLimiter;
@@ -28,6 +29,14 @@ public class TicketController {
             @Valid @RequestBody TicketLookupRequest request, HttpServletRequest httpRequest) {
         rateLimiter.acquireTicketLookup(httpRequest.getRemoteAddr());
         return ticketService.findTicket(request.getPnr(), request.getPhone());
+    }
+
+    /** The refund a cancel would give now. Counts against the lookup limit (it reveals the ticket). */
+    @PostMapping("/refund-quote")
+    public RefundQuoteResponse refundQuote(
+            @Valid @RequestBody TicketLookupRequest request, HttpServletRequest httpRequest) {
+        rateLimiter.acquireTicketLookup(httpRequest.getRemoteAddr());
+        return ticketService.quoteTicketCancellation(request.getPnr(), request.getPhone());
     }
 
     @PostMapping("/cancel")

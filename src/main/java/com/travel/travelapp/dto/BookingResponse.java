@@ -17,6 +17,12 @@ import lombok.Getter;
 public class BookingResponse {
     private Long bookingId;
     private String pnr;
+    // Set once the booking is cancelled: money due back, the % and the slab (hours) that applied.
+    private BigDecimal refundAmount;
+    private Integer refundPercent;
+    private Integer refundSlabMinHours;
+    private StopResponse boardingStop;
+    private StopResponse droppingStop;
     private Long tripScheduleId;
     private LocalDate travelDate;
     private LocalTime departureTime;

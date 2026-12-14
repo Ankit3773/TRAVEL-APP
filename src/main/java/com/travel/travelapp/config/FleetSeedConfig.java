@@ -1,5 +1,6 @@
 package com.travel.travelapp.config;
 
+import com.travel.travelapp.service.ScheduleStopService;
 import com.travel.travelapp.entity.Bus;
 import com.travel.travelapp.entity.BusType;
 import com.travel.travelapp.entity.Route;
@@ -30,6 +31,7 @@ public class FleetSeedConfig {
     private final RouteRepository routeRepository;
     private final BusRepository busRepository;
     private final TripScheduleRepository tripScheduleRepository;
+    private final ScheduleStopService scheduleStopService;
 
     private int acBusSeq = 1;
     private int nonAcBusSeq = 1;
@@ -90,6 +92,7 @@ public class FleetSeedConfig {
             }
 
             syncActiveScheduleFares();
+            scheduleStopService.syncUpcomingStops();
         } catch (Exception ex) {
             log.warn("Fleet seed sync skipped due to database error: {}", ex.getMessage(), ex);
         }

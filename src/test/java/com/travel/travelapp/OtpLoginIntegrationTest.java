@@ -314,16 +314,23 @@ class OtpLoginIntegrationTest {
                 .findByTravelDateAndRouteSourceIgnoreCaseAndRouteDestinationIgnoreCaseAndActiveTrue(
                         LocalDate.now().plusDays(1), "Patna", "Chapra");
         assertThat(schedules).isNotEmpty();
+        Long scheduleId = schedules.get(0).getId();
+        // Seeded trips have boarding/dropping points, so the booking must name one of each.
+        JsonNode stops = objectMapper.readTree(mockMvc.perform(get("/api/schedules/{id}/stops", scheduleId))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
 
         mockMvc.perform(post("/api/bookings")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
-                                "tripScheduleId", schedules.get(0).getId(),
+                                "tripScheduleId", scheduleId,
                                 "seatNumber", 7,
                                 "passengerName", "Asha Verma",
                                 "passengerPhone", "9876543210",
-                                "paymentMode", "PAY_ON_BOARD"))))
+                                "paymentMode", "PAY_ON_BOARD",
+                                "boardingStopId", stops.get("boarding").get(0).get("id").asLong(),
+                                "droppingStopId", stops.get("dropping").get(0).get("id").asLong()))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.seatNumber").value(7));
 

@@ -24,6 +24,8 @@ public record TicketResponse(
         LocalTime arrivalTime,
         String boardingPoint,
         String droppingPoint,
+        StopResponse boardingStop,
+        StopResponse droppingStop,
         String busType,
         List<Passenger> passengers,
         BigDecimal amount,
@@ -31,6 +33,8 @@ public record TicketResponse(
         PaymentStatus paymentStatus,
         LocalDateTime bookedAt,
         LocalDateTime cancelledAt,
+        BigDecimal refundAmount,
+        Integer refundPercent,
         boolean cancellable) {
 
     public record Passenger(Integer seatNumber, String name, Integer age, Gender gender) {

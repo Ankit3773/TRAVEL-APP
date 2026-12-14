@@ -25,7 +25,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         "bookedByUser",
         "cancelledByUser",
         "bookingSeats",
-        "bookingSeats.seat"
+        "bookingSeats.seat",
+        "boardingStop",
+        "droppingStop"
     })
     Optional<Booking> findDetailedById(Long id);
 
@@ -36,7 +38,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         "bookedByUser",
         "cancelledByUser",
         "bookingSeats",
-        "bookingSeats.seat"
+        "bookingSeats.seat",
+        "boardingStop",
+        "droppingStop"
     })
     Optional<Booking> findDetailedByPnr(String pnr);
 

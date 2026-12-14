@@ -10,6 +10,10 @@
   const resultEl = document.getElementById('ticket-result');
   const cardEl = document.getElementById('ticket-card');
   const cancelBtn = document.getElementById('ticket-cancel-btn');
+  const confirmEl = document.getElementById('ticket-confirm');
+  const confirmText = document.getElementById('ticket-confirm-text');
+  const confirmBtn = document.getElementById('ticket-confirm-btn');
+  const keepBtn = document.getElementById('ticket-keep-btn');
 
   // The values of the last successful lookup; cancel sends exactly these.
   let current = null;
@@ -52,8 +56,19 @@
     return value ? String(value).slice(0, 5) : '-';
   }
 
+  // Keeps paise when there are any: 75% of ₹330 is ₹247.50.
+  // "Patna Junction, 08:15 (Sample stop - Mahavir Mandir side)"; marks a drop on the next day.
+  function stopText(stop, travelDate) {
+    if (!stop) return '';
+    const time = stop.time ? stop.time.slice(11, 16) : '';
+    const nextDay = stop.time && travelDate && stop.time.slice(0, 10) !== travelDate ? ' (next day)' : '';
+    return `${stop.name}${time ? `, ${time}${nextDay}` : ''}${stop.landmark ? ` (${stop.landmark})` : ''}`;
+  }
+
   function formatAmount(amount) {
-    return `₹${Number(amount || 0).toLocaleString('en-IN')}`;
+    const value = Number(amount || 0);
+    const digits = Number.isInteger(value) ? 0 : 2;
+    return `₹${value.toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
   }
 
   function paymentLabel(ticket) {
@@ -88,12 +103,17 @@
       <div class="confirmation-row"><span>Status</span><strong class="${cancelled ? 'ticket-cancelled' : ''}">${cancelled ? 'Cancelled' : 'Booked'}</strong></div>
       <div class="confirmation-row"><span>Route</span><strong>${e(ticket.source)} → ${e(ticket.destination)}</strong></div>
       <div class="confirmation-row"><span>Travel</span><strong>${formatDate(ticket.travelDate)} | ${formatTime(ticket.departureTime)}</strong></div>
-      <div class="confirmation-row"><span>Boarding</span><strong>${e(ticket.boardingPoint || '-')}</strong></div>
+      <div class="confirmation-row"><span>Boarding</span><strong>${e(stopText(ticket.boardingStop, ticket.travelDate) || ticket.boardingPoint || '-')}</strong></div>
+      ${ticket.droppingStop ? `<div class="confirmation-row"><span>Dropping</span><strong>${e(stopText(ticket.droppingStop, ticket.travelDate))}</strong></div>` : ''}
       <div class="confirmation-row"><span>Bus</span><strong>${e(BUS_TYPES[ticket.busType] || ticket.busType || '-')}</strong></div>
       <div class="confirmation-row"><span>Passengers</span><strong>${passengers || '-'}</strong></div>
       <div class="confirmation-row"><span>Payment</span><strong>${e(paymentLabel(ticket))}</strong></div>
       <div class="confirmation-row"><span>Amount</span><strong>${formatAmount(ticket.amount)}</strong></div>
+      ${ticket.refundAmount != null
+        ? `<div class="confirmation-row"><span>Refund</span><strong>${formatAmount(ticket.refundAmount)} (${e(ticket.refundPercent)}%)</strong></div>`
+        : ''}
     `;
+    confirmEl.classList.add('hidden');
     cancelBtn.classList.toggle('hidden', !ticket.cancellable);
     resultEl.classList.remove('hidden');
   }
@@ -128,18 +148,42 @@
     }
   });
 
+  // Step 1: ask the server what cancelling now would refund (changes nothing), and show it.
   cancelBtn.addEventListener('click', async () => {
     if (!current) return;
-    if (!window.confirm(`Cancel ticket ${current.pnr}? This cannot be undone.`)) return;
     cancelBtn.disabled = true;
     try {
-      const ticket = await post('/api/tickets/cancel', current);
-      render(ticket);
-      setStatus('Your ticket is cancelled. The seat has been released.', 'ok');
+      const quote = await post('/api/tickets/refund-quote', current);
+      confirmText.textContent = Number(quote.amountPaid) > 0
+        ? `You will get ${formatAmount(quote.refundAmount)} back (${quote.refundPercent}% of ${formatAmount(quote.amountPaid)}). Cancel ticket ${current.pnr}? This cannot be undone.`
+        : `Nothing was paid online, so there is no refund. Cancel ticket ${current.pnr}? This cannot be undone.`;
+      confirmEl.classList.remove('hidden');
+      cancelBtn.classList.add('hidden');
+      setStatus('');
     } catch (err) {
       setStatus(err.message, 'err');
     } finally {
       cancelBtn.disabled = false;
+    }
+  });
+
+  keepBtn.addEventListener('click', () => {
+    confirmEl.classList.add('hidden');
+    cancelBtn.classList.remove('hidden');
+  });
+
+  // Step 2: cancel. The server works the refund out again at this moment, which is what is stored.
+  confirmBtn.addEventListener('click', async () => {
+    if (!current) return;
+    confirmBtn.disabled = true;
+    try {
+      const ticket = await post('/api/tickets/cancel', current);
+      render(ticket);
+      setStatus(`Your ticket is cancelled and the seat released. Refund: ${formatAmount(ticket.refundAmount)}.`, 'ok');
+    } catch (err) {
+      setStatus(err.message, 'err');
+    } finally {
+      confirmBtn.disabled = false;
     }
   });
 
