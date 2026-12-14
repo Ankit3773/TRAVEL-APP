@@ -227,6 +227,31 @@ function getToken() {
   return localStorage.getItem('authToken');
 }
 
+// Same rule as the server (PhoneNumbers.java): strip +91 / 91 / 0 and separators, then
+// 10 digits starting 6-9. Returns the 10 digits, or null.
+function normalizeIndianMobile(raw) {
+  const value = String(raw || '').trim();
+  if (!value || !/^[+\d\s().-]+$/.test(value)) return null;
+  let digits = value.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  return /^[6-9]\d{9}$/.test(digits) ? digits : null;
+}
+
+const GENDER_LABELS = { FEMALE: 'Female', MALE: 'Male', OTHER: 'Other' };
+
+// Without a login the booking goes through /api/guest/bookings: online payment only.
+function syncGuestPaymentOptions() {
+  const select = document.getElementById('book-payment');
+  const hint = document.getElementById('book-guest-hint');
+  if (!select) return;
+  const guest = !getToken();
+  const payOnBoard = select.querySelector('option[value="PAY_ON_BOARD"]');
+  if (payOnBoard) payOnBoard.disabled = guest;
+  if (guest) select.value = 'ONLINE';
+  hint?.classList.toggle('hidden', !guest);
+}
+
 function normalizeBookingStatus(status) {
   return status === 'CONFIRMED' ? 'BOOKED' : status;
 }
@@ -493,23 +518,9 @@ function renderSeats(data) {
   elements.seatGrid.querySelectorAll('.seat.available').forEach(seatEl => {
     seatEl.addEventListener('click', async () => {
       const seatNumber = Number(seatEl.dataset.seat);
-      if (!getToken()) {
-        // Log in (or sign up) in the modal, then carry on with this seat.
-        const user = window.NarayanAuth ? await window.NarayanAuth.requireLogin({ opener: seatEl }) : null;
-        if (!user) {
-          elements.bookingStatus.textContent = 'Log in to choose a seat.';
-          elements.bookingStatus.className = 'summary status-err';
-          return;
-        }
-        if (state.currentStep !== 'seats' || state.seatData?.bookingOpen === false) return;
-        if (!(state.seatData?.availableSeats || []).includes(seatNumber)) {
-          elements.bookingStatus.textContent = `Seat ${seatNumber} was just taken. Choose another seat.`;
-          elements.bookingStatus.className = 'summary status-err';
-          renderSeats(state.seatData);
-          return;
-        }
-      }
+      // No login needed: guests book with a mobile number (see handlePaymentAction).
       state.selectedSeat = seatNumber;
+      syncGuestPaymentOptions();
       document.getElementById('book-seat').value = state.selectedSeat;
       elements.bookingForm.classList.remove('hidden');
       elements.bookingStatus.textContent = `Seat ${state.selectedSeat} selected. Fill traveller details to continue.`;
@@ -656,7 +667,7 @@ function renderPaymentSummary() {
     <div><span>Bus</span><strong>${e(busTypeLabel(schedule.bus.busType))}</strong></div>
     <div><span>Time</span><strong>${formatTime(schedule.departureTime)} - ${formatTime(schedule.arrivalTime)}</strong></div>
     <div><span>Seat</span><strong>${e(state.selectedSeat)}</strong></div>
-    <div><span>Passenger</span><strong>${e(pending.passengerName)}</strong></div>
+    <div><span>Passenger</span><strong>${e(pending.passengerName)} (${e(pending.passengerAge)}, ${e(GENDER_LABELS[pending.passengerGender] || '')})</strong></div>
     <div><span>Phone</span><strong>${e(pending.passengerPhone)}</strong></div>
     <div><span>Fare</span><strong>${formatAmount(schedule.baseFare)}</strong></div>
     <div><span>Payment</span><strong>${e(paymentModeLabel(pending.paymentMode))}</strong></div>
@@ -1098,7 +1109,7 @@ function showAdminLoginRequired() {
 function updateAuthStatus() {
   const user = currentUser();
   const admin = user?.role === 'ADMIN';
-  if (!user) elements.bookingForm?.classList.add('hidden');
+  syncGuestPaymentOptions();
   ['admin-panel', 'admin-marriage-panel', 'admin-tourism-panel'].forEach(id => setHiddenById(id, !admin));
   loadMyBookings();
   if (admin) {
@@ -1113,6 +1124,13 @@ function updateAuthStatus() {
 async function releasePendingLock() {
   if (!state.paymentDraft?.bookingId) return;
   try {
+    if (state.paymentDraft.guestToken) {
+      await api(`/api/guest/bookings/locks/${state.paymentDraft.bookingId}`, {
+        method: 'DELETE',
+        headers: { 'X-Guest-Token': state.paymentDraft.guestToken }
+      });
+      return;
+    }
     await api(`/api/bookings/locks/${state.paymentDraft.bookingId}`, { method: 'DELETE', auth: true });
   } catch {
     // Best-effort unlock when leaving the payment step.
@@ -1140,6 +1158,55 @@ function resetBookingFlow(options = {}) {
   }
 }
 
+// Guest checkout: same lock -> checkout -> verify steps, on /api/guest/bookings. The lock call
+// returns a guest token that stands in for the login; it is kept only in memory for this page.
+async function handleGuestPayment(pending, passengers) {
+  if (!state.paymentDraft) {
+    const { booking, guestToken } = await api('/api/guest/bookings/locks', {
+      method: 'POST',
+      body: JSON.stringify({
+        tripScheduleId: state.selectedSchedule.id,
+        seatNumbers: [state.selectedSeat],
+        contactPhone: pending.passengerPhone,
+        contactEmail: pending.contactEmail || null,
+        passengers
+      })
+    });
+    const tokenHeader = { 'X-Guest-Token': guestToken };
+    const checkout = await api(`/api/guest/bookings/locks/${booking.bookingId}/payments/checkout`, {
+      method: 'POST',
+      headers: tokenHeader
+    });
+    state.paymentDraft = {
+      bookingId: booking.bookingId,
+      guestToken,
+      paymentSessionId: checkout.paymentSessionId,
+      amount: checkout.amount,
+      paymentGateway: checkout.paymentGateway
+    };
+    elements.paymentStatus.textContent = `Seat held. Amount to pay: ${formatAmount(checkout.amount)}.`;
+    elements.paymentStatus.className = 'summary status-ok';
+    return;
+  }
+
+  const response = await api(`/api/guest/bookings/locks/${state.paymentDraft.bookingId}/payments/verify`, {
+    method: 'POST',
+    headers: { 'X-Guest-Token': state.paymentDraft.guestToken },
+    body: JSON.stringify({
+      paymentSessionId: state.paymentDraft.paymentSessionId,
+      gatewayPaymentReference: `mock-${Date.now()}`
+    })
+  });
+  state.confirmation = response;
+  state.pendingTraveller = null;
+  state.paymentDraft = null;
+  renderConfirmation(response);
+  setFlowStep('confirmation', 'Payment received. Your booking is confirmed.');
+  elements.bookingForm.reset();
+  elements.bookingForm.classList.add('hidden');
+  if (state.selectedSchedule) await loadSeats(state.selectedSchedule.id, false, true);
+}
+
 async function handlePaymentAction() {
   const pending = state.pendingTraveller;
   if (!pending || !state.selectedSchedule || !state.selectedSeat) return;
@@ -1148,15 +1215,26 @@ async function handlePaymentAction() {
   elements.paymentStatus.textContent = 'Processing...';
   elements.paymentStatus.className = 'summary';
 
+  const passengers = [{
+    name: pending.passengerName,
+    age: pending.passengerAge,
+    gender: pending.passengerGender
+  }];
   const payload = {
     tripScheduleId: state.selectedSchedule.id,
     seatNumber: state.selectedSeat,
     passengerName: pending.passengerName,
     passengerPhone: pending.passengerPhone,
-    paymentMode: pending.paymentMode
+    paymentMode: pending.paymentMode,
+    passengers
   };
 
   try {
+    if (pending.isGuest) {
+      await handleGuestPayment(pending, passengers);
+      return;
+    }
+
     if (pending.paymentMode === 'ONLINE' && !state.paymentDraft) {
       const lockedBooking = await api('/api/bookings/locks', {
         method: 'POST',
@@ -1403,10 +1481,23 @@ elements.searchForm.addEventListener('submit', async event => {
 elements.bookingForm.addEventListener('submit', async event => {
   event.preventDefault();
   if (!state.selectedSchedule || !state.selectedSeat) return;
+  const phone = normalizeIndianMobile(document.getElementById('book-phone').value);
+  if (!phone) {
+    elements.bookingStatus.textContent = 'Enter a valid 10-digit Indian mobile number.';
+    elements.bookingStatus.className = 'summary status-err';
+    document.getElementById('book-phone').focus();
+    return;
+  }
+  const isGuest = !getToken();
   state.pendingTraveller = {
+    isGuest,
     passengerName: document.getElementById('book-name').value.trim(),
-    passengerPhone: document.getElementById('book-phone').value.trim(),
-    paymentMode: document.getElementById('book-payment').value
+    passengerAge: Number(document.getElementById('book-age').value),
+    passengerGender: document.getElementById('book-gender').value,
+    passengerPhone: phone,
+    contactEmail: document.getElementById('book-email').value.trim(),
+    // The server refuses pay-on-board for guests; the select already disables it.
+    paymentMode: isGuest ? 'ONLINE' : document.getElementById('book-payment').value
   };
   state.paymentDraft = null;
   state.confirmation = null;
@@ -1435,7 +1526,7 @@ document.getElementById('back-to-seats').addEventListener('click', async () => {
   refreshPaymentAction();
   if (state.selectedSchedule) {
     await loadSeats(state.selectedSchedule.id, true, true);
-    elements.bookingStatus.textContent = 'Returned to Seat Selection Page.';
+    elements.bookingStatus.textContent = 'Back to seat selection.';
     elements.bookingStatus.className = 'summary status-ok';
   }
 });

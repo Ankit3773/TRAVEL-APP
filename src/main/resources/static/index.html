@@ -172,14 +172,27 @@
                 <form id="booking-form" class="traveller-card hidden">
                   <h4>Traveller Details</h4>
                   <label>Seat Number<input id="book-seat" type="number" readonly /></label>
-                  <label>Passenger Name<input id="book-name" type="text" required /></label>
-                  <label>Passenger Phone<input id="book-phone" type="text" required /></label>
+                  <label>Passenger Name<input id="book-name" type="text" maxlength="80" autocomplete="name" required /></label>
+                  <div class="traveller-row">
+                    <label>Age<input id="book-age" type="number" min="1" max="120" inputmode="numeric" required /></label>
+                    <label>Gender
+                      <select id="book-gender" required>
+                        <option value="" disabled selected>Select</option>
+                        <option value="FEMALE">Female</option>
+                        <option value="MALE">Male</option>
+                        <option value="OTHER">Other</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label>Mobile Number<input id="book-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number" required /></label>
+                  <label>Email (optional)<input id="book-email" type="email" autocomplete="email" maxlength="120" placeholder="name@example.com" /></label>
                   <label>Payment Mode
                     <select id="book-payment">
                       <option value="PAY_ON_BOARD">Pay on board</option>
                       <option value="ONLINE">Pay online</option>
                     </select>
                   </label>
+                  <p id="book-guest-hint" class="hint hidden">Booking without an account? Pay online now, or <button type="button" class="nt-link" data-nt-open-login>log in</button> to pay on board.</p>
                   <button type="submit">Continue</button>
                 </form>
               </div>
