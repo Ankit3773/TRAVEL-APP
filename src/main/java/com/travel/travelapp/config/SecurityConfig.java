@@ -118,6 +118,8 @@ public class SecurityConfig {
                             "/api/reviews/summary",
                             "/api/reviews/route/**")
                     .permitAll()
+                    // Guest checkout: ownership is proven by the X-Guest-Token header, not a login.
+                    .requestMatchers("/api/guest/**").permitAll()
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     .requestMatchers("/api/bookings/**").hasAnyRole("ADMIN", "CUSTOMER")
                     .anyRequest().authenticated())
@@ -154,7 +156,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(allowedOrigins.stream().map(String::trim).toList());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Request-Id"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Request-Id", "X-Guest-Token"));
         configuration.setExposedHeaders(List.of("X-Request-Id"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);

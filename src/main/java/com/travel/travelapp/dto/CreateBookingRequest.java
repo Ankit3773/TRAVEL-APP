@@ -1,6 +1,7 @@
 package com.travel.travelapp.dto;
 
 import com.travel.travelapp.entity.PaymentMode;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -33,4 +34,8 @@ public class CreateBookingRequest {
 
     @NotNull
     private PaymentMode paymentMode;
+
+    // Optional for signed-in customers (older clients send none); one entry per seat when present.
+    @Size(max = 6)
+    private List<@Valid @NotNull PassengerRequest> passengers;
 }
