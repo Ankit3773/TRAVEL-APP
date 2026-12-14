@@ -72,6 +72,7 @@ public class BookingService {
     private final RouteReviewRepository routeReviewRepository;
     private final BookingCutoffPolicy bookingCutoff;
     private final PnrGenerator pnrGenerator;
+    private final CancellationService cancellationService;
 
     @Value("${app.booking.lock-minutes:5}")
     private long seatLockMinutes;
@@ -369,27 +370,13 @@ public class BookingService {
         AppUser cancelledBy = requireUser(userEmail);
 
         if (booking.getBookingStatus() == BookingStatus.LOCKED) {
+            // An unpaid seat hold: nothing to refund, just give the seats back.
             releaseLockInternal(booking);
             return;
         }
 
-        markCancelled(booking, cancelledBy, now);
-    }
-
-    /**
-     * The cancellation rule, shared by the account cancel above and the PNR cancel in
-     * TicketService. {@code cancelledBy} is null when the cancel came through PNR + phone.
-     * A CANCELLED booking no longer blocks its seats (only LOCKED/BOOKED/CONFIRMED do).
-     */
-    public void markCancelled(Booking booking, AppUser cancelledBy, LocalDateTime now) {
-        if (booking.getBookingStatus() == BookingStatus.CANCELLED) {
-            throw new BadRequestException("Booking already cancelled");
-        }
-
-        booking.setBookingStatus(BookingStatus.CANCELLED);
-        booking.setCancelledAt(now);
-        booking.setCancelledByUser(cancelledBy);
-        bookingRepository.save(booking);
+        // Refund slab, departure check, schedule row lock: CancellationService.
+        cancellationService.cancel(booking, cancelledBy, isAdmin);
     }
 
     @Transactional
@@ -747,6 +734,9 @@ public class BookingService {
         return BookingResponse.builder()
                 .bookingId(booking.getId())
                 .pnr(booking.getPnr())
+                .refundAmount(booking.getRefundAmount())
+                .refundPercent(booking.getRefundPercent())
+                .refundSlabMinHours(booking.getRefundSlabMinHours())
                 .tripScheduleId(booking.getTripSchedule().getId())
                 .travelDate(booking.getTripSchedule().getTravelDate())
                 .departureTime(booking.getTripSchedule().getDepartureTime())
@@ -781,6 +771,9 @@ public class BookingService {
         return BookingHistoryResponse.builder()
                 .bookingId(booking.getId())
                 .pnr(booking.getPnr())
+                .refundAmount(booking.getRefundAmount())
+                .refundPercent(booking.getRefundPercent())
+                .refundSlabMinHours(booking.getRefundSlabMinHours())
                 .tripScheduleId(booking.getTripSchedule().getId())
                 .routeId(booking.getTripSchedule().getRoute().getId())
                 .travelDate(booking.getTripSchedule().getTravelDate())

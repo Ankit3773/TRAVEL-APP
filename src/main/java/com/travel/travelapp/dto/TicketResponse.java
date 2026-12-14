@@ -31,6 +31,8 @@ public record TicketResponse(
         PaymentStatus paymentStatus,
         LocalDateTime bookedAt,
         LocalDateTime cancelledAt,
+        BigDecimal refundAmount,
+        Integer refundPercent,
         boolean cancellable) {
 
     public record Passenger(Integer seatNumber, String name, Integer age, Gender gender) {
