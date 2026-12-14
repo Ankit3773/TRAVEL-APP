@@ -92,6 +92,11 @@ public class BookingSchemaConfig {
             executeIfPossible(
                     "CREATE INDEX IF NOT EXISTS idx_bookings_schedule_status "
                             + "ON bookings(trip_schedule_id, booking_status)");
+            // Only one default cancellation policy (route_id IS NULL); a plain unique constraint
+            // on route_id would allow any number of NULLs.
+            executeIfPossible(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uk_cancellation_policies_default "
+                            + "ON cancellation_policies ((route_id IS NULL)) WHERE route_id IS NULL");
             // Hibernate's update mode should add uk_bookings_pnr itself; this makes sure Postgres has
             // a unique index on pnr even if it did not (multiple NULLs are allowed).
             executeIfPossible(

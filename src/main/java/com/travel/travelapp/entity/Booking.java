@@ -90,6 +90,18 @@ public class Booking {
     @Column(nullable = false)
     private LocalDateTime bookedAt;
 
+    // Refund decided at cancellation (RefundCalculator), stored as a snapshot: a later change to
+    // the cancellation policy must not change what an old cancellation was promised.
+    // All three stay null until the booking is cancelled.
+    @Column(name = "refund_amount", precision = 10, scale = 2)
+    private BigDecimal refundAmount;
+
+    @Column(name = "refund_percent")
+    private Integer refundPercent;
+
+    @Column(name = "refund_slab_min_hours")
+    private Integer refundSlabMinHours;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "booking_status", nullable = false, length = 20)
     private BookingStatus bookingStatus;
