@@ -6,7 +6,9 @@ import com.travel.travelapp.dto.GuestLockResponse;
 import com.travel.travelapp.dto.PaymentCheckoutResponse;
 import com.travel.travelapp.dto.VerifyPaymentRequest;
 import com.travel.travelapp.service.BookingService;
+import com.travel.travelapp.service.PublicEndpointRateLimiter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -33,10 +35,13 @@ public class GuestBookingController {
     public static final String GUEST_TOKEN_HEADER = "X-Guest-Token";
 
     private final BookingService bookingService;
+    private final PublicEndpointRateLimiter rateLimiter;
 
     @PostMapping("/locks")
     @ResponseStatus(HttpStatus.CREATED)
-    public GuestLockResponse lockSeats(@Valid @RequestBody GuestBookingRequest request) {
+    public GuestLockResponse lockSeats(
+            @Valid @RequestBody GuestBookingRequest request, HttpServletRequest httpRequest) {
+        rateLimiter.acquireGuestLock(httpRequest.getRemoteAddr());
         return bookingService.createGuestSeatLock(request);
     }
 
