@@ -48,6 +48,7 @@ public class BookingHistoryResponse {
     private Long bookedByUserId;
     private String bookedByName;
     private String bookedByEmail;
+    private boolean guestBooking;
     private Boolean reviewEligible;
     private Long reviewId;
     private Integer reviewRating;

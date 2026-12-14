@@ -18,6 +18,10 @@ public class BookingSchemaConfig {
     @Bean
     public CommandLineRunner bookingSchemaRunner() {
         return args -> {
+            // Guest bookings have no user. ddl-auto=update never relaxes an existing NOT NULL, so do
+            // it here, before the Postgres-only block: H2 (local file DB) accepts the same syntax.
+            executeIfPossible("ALTER TABLE bookings ALTER COLUMN booked_by_user_id DROP NOT NULL");
+
             try {
                 DataSource dataSource = jdbcTemplate.getDataSource();
                 if (dataSource != null) {

@@ -39,7 +39,7 @@ public class RouteReviewService {
         Booking booking = bookingRepository.findDetailedById(request.getBookingId())
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
 
-        if (!booking.getBookedByUser().getEmail().equalsIgnoreCase(userEmail)) {
+        if (!booking.isOwnedBy(userEmail)) {
             throw new AccessDeniedException("You are not allowed to review this booking");
         }
         if (!booking.getBookingStatus().isBookedState()) {

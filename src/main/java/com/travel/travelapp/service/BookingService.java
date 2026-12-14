@@ -170,7 +170,7 @@ public class BookingService {
             throw new BadRequestException("Booking is not in locked state");
         }
 
-        if (!isAdmin && !booking.getBookedByUser().getEmail().equalsIgnoreCase(userEmail)) {
+        if (!isAdmin && !booking.isOwnedBy(userEmail)) {
             throw new AccessDeniedException("You are not allowed to confirm this booking lock");
         }
 
@@ -295,7 +295,7 @@ public class BookingService {
         Booking booking = bookingRepository.findDetailedById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
 
-        if (!isAdmin && !booking.getBookedByUser().getEmail().equalsIgnoreCase(userEmail)) {
+        if (!isAdmin && !booking.isOwnedBy(userEmail)) {
             throw new AccessDeniedException("You are not allowed to view this booking");
         }
         if (booking.getBookingStatus() == BookingStatus.LOCKED
@@ -316,7 +316,7 @@ public class BookingService {
         if (booking.getBookingStatus() != BookingStatus.LOCKED) {
             throw new BadRequestException("Only locked bookings can be released");
         }
-        if (!isAdmin && !booking.getBookedByUser().getEmail().equalsIgnoreCase(userEmail)) {
+        if (!isAdmin && !booking.isOwnedBy(userEmail)) {
             throw new AccessDeniedException("You are not allowed to release this booking lock");
         }
         releaseLockInternal(booking);
@@ -414,7 +414,7 @@ public class BookingService {
     private Booking loadAccessibleBooking(Long bookingId, String userEmail, boolean isAdmin) {
         Booking booking = bookingRepository.findDetailedById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
-        if (!isAdmin && !booking.getBookedByUser().getEmail().equalsIgnoreCase(userEmail)) {
+        if (!isAdmin && !booking.isOwnedBy(userEmail)) {
             throw new AccessDeniedException("You are not allowed to access this booking");
         }
         return booking;
@@ -683,9 +683,10 @@ public class BookingService {
                         booking.getCancelledByUser() != null ? booking.getCancelledByUser().getName() : null)
                 .cancelledByEmail(
                         booking.getCancelledByUser() != null ? booking.getCancelledByUser().getEmail() : null)
-                .bookedByUserId(booking.getBookedByUser().getId())
-                .bookedByName(booking.getBookedByUser().getName())
-                .bookedByEmail(booking.getBookedByUser().getEmail())
+                .bookedByUserId(booking.isGuestBooking() ? null : booking.getBookedByUser().getId())
+                .bookedByName(booking.isGuestBooking() ? null : booking.getBookedByUser().getName())
+                .bookedByEmail(booking.isGuestBooking() ? booking.getContactEmail() : booking.getBookedByUser().getEmail())
+                .guestBooking(booking.isGuestBooking())
                 .reviewEligible(review != null || (
                         booking.getBookingStatus().isBookedState()
                                 && !booking.getTripSchedule().getTravelDate().isAfter(LocalDate.now())))
