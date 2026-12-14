@@ -608,6 +608,15 @@ p {
   color: var(--deep-blue);
 }
 
+.summary-row-bus .hint {
+  flex: 1;
+  min-width: 0;
+}
+
+.summary-row-bus button {
+  white-space: nowrap;
+}
+
 .bus-line {
   display: flex;
   flex-wrap: wrap;
