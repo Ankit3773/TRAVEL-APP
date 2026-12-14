@@ -1,5 +1,6 @@
 package com.travel.travelapp.service;
 
+import com.travel.travelapp.dto.RefundQuoteResponse;
 import com.travel.travelapp.entity.AppUser;
 import com.travel.travelapp.entity.Booking;
 import com.travel.travelapp.entity.BookingStatus;
@@ -50,6 +51,21 @@ public class CancellationService {
         return quoteAt(booking, byOperator, refundCalculator.now());
     }
 
+    /** {@link #quote} as the API answer, with the amount paid and the times it was based on. */
+    @Transactional(readOnly = true)
+    public RefundQuoteResponse quoteResponse(Booking booking, boolean byOperator) {
+        LocalDateTime now = refundCalculator.now();
+        ensureCancellable(booking);
+        RefundQuote quote = quoteAt(booking, byOperator, now);
+        return new RefundQuoteResponse(
+                amountPaid(booking),
+                quote.refundAmount(),
+                quote.refundPercent(),
+                quote.slab().minHoursBefore(),
+                bookingCutoff.departureAt(booking.getTripSchedule()),
+                now);
+    }
+
     /**
      * Cancels {@code booking}, stores the refund on it and frees its seats (a CANCELLED booking no
      * longer blocks seats). {@code cancelledBy} is null for a PNR + phone cancel.
@@ -81,9 +97,13 @@ public class CancellationService {
         List<RefundSlab> slabs = byOperator
                 ? OPERATOR_SLABS
                 : policyService.slabsFor(booking.getTripSchedule().getRoute());
-        // Only money actually received comes back; pay-on-board bookings have paid nothing yet.
-        BigDecimal paid = booking.getPaymentStatus() == PaymentStatus.PAID ? booking.getAmount() : BigDecimal.ZERO;
-        return refundCalculator.quote(paid, bookingCutoff.departureAt(booking.getTripSchedule()), now, slabs);
+        return refundCalculator.quote(
+                amountPaid(booking), bookingCutoff.departureAt(booking.getTripSchedule()), now, slabs);
+    }
+
+    /** Only money actually received comes back; pay-on-board bookings have paid nothing yet. */
+    private static BigDecimal amountPaid(Booking booking) {
+        return booking.getPaymentStatus() == PaymentStatus.PAID ? booking.getAmount() : BigDecimal.ZERO;
     }
 
     private static void ensureCancellable(Booking booking) {

@@ -7,6 +7,7 @@ import com.travel.travelapp.dto.CreateBookingRequest;
 import com.travel.travelapp.dto.GuestBookingRequest;
 import com.travel.travelapp.dto.GuestLockResponse;
 import com.travel.travelapp.dto.PassengerRequest;
+import com.travel.travelapp.dto.RefundQuoteResponse;
 import com.travel.travelapp.dto.PaymentCheckoutResponse;
 import com.travel.travelapp.dto.SeatAvailabilityResponse;
 import com.travel.travelapp.dto.VerifyPaymentRequest;
@@ -359,6 +360,13 @@ public class BookingService {
             throw new BadRequestException("Only locked bookings can be released");
         }
         releaseLockInternal(booking);
+    }
+
+    /** What cancelling this booking now would refund; the owner or an admin may ask. */
+    @Transactional(readOnly = true)
+    public RefundQuoteResponse quoteCancellation(Long bookingId, String userEmail, boolean isAdmin) {
+        Booking booking = loadAccessibleBooking(bookingId, userEmail, isAdmin);
+        return cancellationService.quoteResponse(booking, isAdmin);
     }
 
     @Transactional

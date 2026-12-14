@@ -1,5 +1,6 @@
 package com.travel.travelapp.service;
 
+import com.travel.travelapp.dto.RefundQuoteResponse;
 import com.travel.travelapp.dto.TicketResponse;
 import com.travel.travelapp.entity.Booking;
 import com.travel.travelapp.entity.BookingSeat;
@@ -47,8 +48,8 @@ public class TicketService {
 
     /** What cancelling now would refund, so the page can say "You will get ₹X back" first. */
     @Transactional(readOnly = true)
-    public RefundQuote quoteTicketCancellation(String pnr, String phone) {
-        return cancellationService.quote(loadTicket(pnr, phone), false);
+    public RefundQuoteResponse quoteTicketCancellation(String pnr, String phone) {
+        return cancellationService.quoteResponse(loadTicket(pnr, phone), false);
     }
 
     private Booking loadTicket(String rawPnr, String rawPhone) {

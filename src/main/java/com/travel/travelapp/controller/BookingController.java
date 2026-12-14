@@ -5,6 +5,7 @@ import com.travel.travelapp.dto.BookingPageResponse;
 import com.travel.travelapp.dto.BookingResponse;
 import com.travel.travelapp.dto.CreateBookingRequest;
 import com.travel.travelapp.dto.PaymentCheckoutResponse;
+import com.travel.travelapp.dto.RefundQuoteResponse;
 import com.travel.travelapp.dto.SeatAvailabilityResponse;
 import com.travel.travelapp.dto.VerifyPaymentRequest;
 import com.travel.travelapp.entity.BookingStatus;
@@ -104,6 +105,12 @@ public class BookingController {
     @SecurityRequirement(name = "bearerAuth")
     public void releaseBookingLock(@PathVariable Long bookingId, Authentication authentication) {
         bookingService.releaseSeatLock(bookingId, authentication.getName(), isAdmin(authentication));
+    }
+
+    /** "You will get ₹X back": the refund if this booking were cancelled now. Changes nothing. */
+    @GetMapping("/bookings/{bookingId}/refund-quote")
+    public RefundQuoteResponse refundQuote(@PathVariable Long bookingId, Authentication authentication) {
+        return bookingService.quoteCancellation(bookingId, authentication.getName(), isAdmin(authentication));
     }
 
     @DeleteMapping("/bookings/{bookingId}")
