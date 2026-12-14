@@ -120,6 +120,8 @@ public class SecurityConfig {
                     .permitAll()
                     // Guest checkout: ownership is proven by the X-Guest-Token header, not a login.
                     .requestMatchers("/api/guest/**").permitAll()
+                    // Ticket lookup / cancel: ownership is proven by PNR + mobile number.
+                    .requestMatchers(HttpMethod.POST, "/api/tickets/lookup", "/api/tickets/cancel").permitAll()
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     .requestMatchers("/api/bookings/**").hasAnyRole("ADMIN", "CUSTOMER")
                     .anyRequest().authenticated())

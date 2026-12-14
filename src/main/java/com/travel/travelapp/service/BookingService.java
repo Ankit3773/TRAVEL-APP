@@ -373,6 +373,15 @@ public class BookingService {
             return;
         }
 
+        markCancelled(booking, cancelledBy, now);
+    }
+
+    /**
+     * The cancellation rule, shared by the account cancel above and the PNR cancel in
+     * TicketService. {@code cancelledBy} is null when the cancel came through PNR + phone.
+     * A CANCELLED booking no longer blocks its seats (only LOCKED/BOOKED/CONFIRMED do).
+     */
+    public void markCancelled(Booking booking, AppUser cancelledBy, LocalDateTime now) {
         if (booking.getBookingStatus() == BookingStatus.CANCELLED) {
             throw new BadRequestException("Booking already cancelled");
         }
