@@ -203,7 +203,7 @@ function showBookingsStatus(message, tone = 'muted') {
 
 function formatAmount(amount) {
   if (amount == null) return '-';
-  return `Rs ${Number(amount).toFixed(0)}`;
+  return `₹${Number(amount).toFixed(0)}`;
 }
 
 function formatDisplayDate(isoDate) {

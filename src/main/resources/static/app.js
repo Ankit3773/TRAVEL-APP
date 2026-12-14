@@ -144,7 +144,7 @@ function formatTime(timeValue) {
 
 function formatAmount(amount) {
   if (amount == null) return '-';
-  return `Rs ${Number(amount).toFixed(0)}`;
+  return `₹${Number(amount).toFixed(0)}`;
 }
 
 function formatDateTime(dateTimeValue) {
@@ -1483,8 +1483,8 @@ function renderMarriageCalcResult(km) {
     result.classList.add('hidden');
     return;
   }
-  document.getElementById('calc-min').textContent = `Rs ${(MARRIAGE_MIN_RATE * km).toLocaleString('en-IN')}`;
-  document.getElementById('calc-max').textContent = `Rs ${(MARRIAGE_MAX_RATE * km).toLocaleString('en-IN')}`;
+  document.getElementById('calc-min').textContent = `₹${(MARRIAGE_MIN_RATE * km).toLocaleString('en-IN')}`;
+  document.getElementById('calc-max').textContent = `₹${(MARRIAGE_MAX_RATE * km).toLocaleString('en-IN')}`;
   result.classList.remove('hidden');
 }
 
@@ -1563,7 +1563,7 @@ document.getElementById('marriage-inquiry-form')?.addEventListener('submit', asy
     });
     statusEl.textContent =
       `Inquiry #${res.id} submitted! We will call you on ${res.contactPhone} to confirm. ` +
-      `Estimated fare: Rs ${res.estimatedMinFare.toLocaleString('en-IN')} – Rs ${res.estimatedMaxFare.toLocaleString('en-IN')} (negotiable).`;
+      `Estimated fare: ₹${res.estimatedMinFare.toLocaleString('en-IN')} – ₹${res.estimatedMaxFare.toLocaleString('en-IN')} (negotiable).`;
     statusEl.className = 'summary status-ok';
     event.target.reset();
     document.getElementById('calc-result')?.classList.add('hidden');
@@ -1591,7 +1591,7 @@ function renderAdminMarriageInquiries(inquiries) {
         <span>${e(inq.distanceKm)} km | Wedding ${formatDisplayDate(inq.weddingDate)}</span>
       </div>
       <div class="row muted">
-        <span>Rs ${Number(inq.estimatedMinFare).toLocaleString('en-IN')} – Rs ${Number(inq.estimatedMaxFare).toLocaleString('en-IN')} (negotiable)</span>
+        <span>₹${Number(inq.estimatedMinFare).toLocaleString('en-IN')} – ₹${Number(inq.estimatedMaxFare).toLocaleString('en-IN')} (negotiable)</span>
         <span>Received ${formatDateTime(inq.createdAt)}</span>
       </div>
       ${inq.message ? `<div class="row muted"><span class="marriage-msg">"${e(inq.message)}"</span></div>` : ''}
@@ -1633,7 +1633,7 @@ function tourismFare(km) {
 }
 
 function rupees(amount) {
-  return `Rs ${amount.toLocaleString('en-IN')}`;
+  return `₹${amount.toLocaleString('en-IN')}`;
 }
 
 function addDays(date, days) {
@@ -2096,7 +2096,7 @@ function renderAdminTourismInquiries(inquiries) {
         <span>${e(inq.distanceKm)} km | ${e(inq.groupSize)} pax | ${formatDisplayDate(inq.travelDate)}</span>
       </div>
       <div class="row muted">
-        <span>Rs ${Number(inq.estimatedFare).toLocaleString('en-IN')}/seat — Est. total Rs ${(Number(inq.estimatedFare) * inq.groupSize).toLocaleString('en-IN')}</span>
+        <span>₹${Number(inq.estimatedFare).toLocaleString('en-IN')}/seat — Est. total ₹${(Number(inq.estimatedFare) * inq.groupSize).toLocaleString('en-IN')}</span>
         <span>Received ${formatDateTime(inq.createdAt)}</span>
       </div>
       ${inq.message ? `<div class="row muted"><span class="tourism-msg">"${e(inq.message)}"</span></div>` : ''}
