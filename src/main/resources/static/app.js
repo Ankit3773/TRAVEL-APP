@@ -1,4 +1,4 @@
-const STEP_ORDER = ['search', 'buses', 'seats', 'payment', 'confirmation'];
+const STEP_ORDER = ['search', 'buses', 'seats', 'points', 'payment', 'confirmation'];
 const POLL_INTERVAL_MS = 10000;
 const APP_CONFIG = window.NARAYAN_TRAVELS_CONFIG || {};
 const API_BASE_URL = normalizeBaseUrl(APP_CONFIG.apiBaseUrl || '');
@@ -16,6 +16,11 @@ const elements = {
   searchStatus: document.getElementById('search-status'),
   bookingForm: document.getElementById('booking-form'),
   bookingStatus: document.getElementById('booking-status'),
+  seatContinue: document.getElementById('seat-continue'),
+  boardingStopList: document.getElementById('boarding-stop-list'),
+  droppingStopList: document.getElementById('dropping-stop-list'),
+  stopsSampleNote: document.getElementById('stops-sample-note'),
+  pointsStatus: document.getElementById('points-status'),
   myBookings: document.getElementById('my-bookings'),
   myBookingsSummary: document.getElementById('my-bookings-summary'),
   myBookingsPagination: document.getElementById('my-bookings-pagination'),
@@ -55,6 +60,7 @@ const elements = {
     search: document.getElementById('view-search'),
     buses: document.getElementById('view-buses'),
     seats: document.getElementById('view-seats'),
+    points: document.getElementById('view-points'),
     payment: document.getElementById('view-payment'),
     confirmation: document.getElementById('view-confirmation')
   }
@@ -356,6 +362,8 @@ function flowMessageForStep(step) {
       return 'Review matching schedules and choose one bus.';
     case 'seats':
       return 'Choose a free seat.';
+    case 'points':
+      return 'Choose where you get on and off, then add traveller details.';
     case 'payment':
       return 'Review the trip and finish the payment step.';
     case 'confirmation':
@@ -494,7 +502,7 @@ function renderSeats(data) {
 
   if (!closed && state.selectedSeat && !available.has(state.selectedSeat)) {
     state.selectedSeat = null;
-    elements.bookingForm.classList.add('hidden');
+    hideTravellerStep();
     elements.bookingStatus.textContent = 'The previously selected seat is no longer available. Choose another seat.';
     elements.bookingStatus.className = 'summary status-err';
   }
@@ -529,8 +537,9 @@ function renderSeats(data) {
       state.selectedSeat = seatNumber;
       syncGuestPaymentOptions();
       document.getElementById('book-seat').value = state.selectedSeat;
-      elements.bookingForm.classList.remove('hidden');
-      elements.bookingStatus.textContent = `Seat ${state.selectedSeat} selected. Fill traveller details to continue.`;
+      document.getElementById('seat-continue-number').textContent = state.selectedSeat;
+      elements.seatContinue.classList.remove('hidden');
+      elements.bookingStatus.textContent = `Seat ${state.selectedSeat} selected. Continue to choose your boarding point.`;
       elements.bookingStatus.className = 'summary status-ok';
       renderSeats(state.seatData);
       updateJourneySummary();
@@ -578,7 +587,7 @@ function showBookingClosed() {
   state.selectedSeat = null;
   state.pendingTraveller = null;
   state.paymentDraft = null;
-  elements.bookingForm.classList.add('hidden');
+  hideTravellerStep();
   elements.bookingStatus.textContent = message;
   elements.bookingStatus.className = 'summary status-err';
   elements.paymentStatus.textContent = message;
@@ -640,7 +649,7 @@ async function loadSeats(scheduleId, activateStep = true, silent = false) {
     state.pendingTraveller = null;
     state.paymentDraft = null;
     state.confirmation = null;
-    elements.bookingForm.classList.add('hidden');
+    hideTravellerStep();
     elements.paymentStatus.textContent = '';
     elements.bookingStatus.textContent = '';
   }
@@ -696,6 +705,72 @@ async function loadCancellationPolicy(scheduleId) {
   }
 }
 
+function hideTravellerStep() {
+  elements.bookingForm.classList.add('hidden');
+  elements.seatContinue?.classList.add('hidden');
+}
+
+// ----- Boarding and dropping points (the step between seats and traveller details) -----
+
+function formatStopTime(stop) {
+  const time = stop.time ? stop.time.slice(11, 16) : '-';
+  const travelDate = state.selectedSchedule?.travelDate;
+  return stop.time && travelDate && stop.time.slice(0, 10) !== travelDate ? `${time} (next day)` : time;
+}
+
+function stopLabel(stop) {
+  return stop ? `${stop.name}, ${formatStopTime(stop)}` : '-';
+}
+
+function renderStopOptions(container, stops, groupName, chosenId) {
+  if (!stops.length) {
+    container.innerHTML = '<p class="hint">No stops listed for this bus.</p>';
+    return;
+  }
+  // One stop: pick it for the customer. Several: keep their earlier choice, if any.
+  const selectedId = stops.length === 1 ? stops[0].id : chosenId;
+  container.innerHTML = stops.map(stop => `
+    <label class="stop-option">
+      <input type="radio" name="${groupName}" value="${e(stop.id)}"${stop.id === selectedId ? ' checked' : ''} />
+      <span class="stop-time">${e(formatStopTime(stop))}</span>
+      <span class="stop-text">
+        <strong>${e(stop.name)}</strong>
+        ${stop.landmark ? `<small>${e(stop.landmark)}</small>` : ''}
+      </span>
+    </label>`).join('');
+}
+
+async function openPointsStep() {
+  if (!state.selectedSchedule || !state.selectedSeat) return;
+  const scheduleId = state.selectedSchedule.id;
+  if (state.stops?.scheduleId !== scheduleId) {
+    state.stops = null;
+    state.chosenStops = { boardingId: null, droppingId: null };
+  }
+  elements.pointsStatus.textContent = '';
+  elements.pointsStatus.className = 'summary';
+  try {
+    if (!state.stops) {
+      state.stops = { scheduleId, ...(await api(`/api/schedules/${scheduleId}/stops`)) };
+    }
+  } catch (error) {
+    elements.bookingStatus.textContent = error.message || 'Could not load the boarding points. Try again.';
+    elements.bookingStatus.className = 'summary status-err';
+    return;
+  }
+  const { boarding = [], dropping = [] } = state.stops;
+  renderStopOptions(elements.boardingStopList, boarding, 'boarding-stop', state.chosenStops.boardingId);
+  renderStopOptions(elements.droppingStopList, dropping, 'dropping-stop', state.chosenStops.droppingId);
+  elements.stopsSampleNote.classList.toggle('hidden', ![...boarding, ...dropping].some(stop => stop.sample));
+  elements.bookingForm.classList.remove('hidden');
+  setFlowStep('points');
+}
+
+function chosenStop(groupName, stops) {
+  const input = document.querySelector(`input[name="${groupName}"]:checked`);
+  return input ? stops.find(stop => String(stop.id) === input.value) || null : null;
+}
+
 function renderPaymentSummary() {
   const schedule = state.selectedSchedule;
   const pending = state.pendingTraveller;
@@ -710,6 +785,8 @@ function renderPaymentSummary() {
     <div><span>Bus</span><strong>${e(busTypeLabel(schedule.bus.busType))}</strong></div>
     <div><span>Time</span><strong>${formatTime(schedule.departureTime)} - ${formatTime(schedule.arrivalTime)}</strong></div>
     <div><span>Seat</span><strong>${e(state.selectedSeat)}</strong></div>
+    ${pending.boardingStop ? `<div><span>Boarding</span><strong>${e(stopLabel(pending.boardingStop))}</strong></div>` : ''}
+    ${pending.droppingStop ? `<div><span>Dropping</span><strong>${e(stopLabel(pending.droppingStop))}</strong></div>` : ''}
     <div><span>Passenger</span><strong>${e(pending.passengerName)} (${e(pending.passengerAge)}, ${e(GENDER_LABELS[pending.passengerGender] || '')})</strong></div>
     <div><span>Phone</span><strong>${e(pending.passengerPhone)}</strong></div>
     <div><span>Fare</span><strong>${formatAmount(schedule.baseFare)}</strong></div>
@@ -762,6 +839,8 @@ function renderConfirmation(booking) {
     <div class="confirmation-row"><span>Bus</span><strong>${e(busTypeLabel(booking.busType))}</strong></div>
     <div class="confirmation-row"><span>Travel</span><strong>${formatDisplayDate(booking.travelDate)} | ${formatTime(booking.departureTime)}</strong></div>
     <div class="confirmation-row"><span>Seats</span><strong>${e(formatSeatNumbers(booking))}</strong></div>
+    ${booking.boardingStop ? `<div class="confirmation-row"><span>Boarding</span><strong>${e(stopLabel(booking.boardingStop))}</strong></div>` : ''}
+    ${booking.droppingStop ? `<div class="confirmation-row"><span>Dropping</span><strong>${e(stopLabel(booking.droppingStop))}</strong></div>` : ''}
     <div class="confirmation-row"><span>Passenger</span><strong>${e(booking.passengerName)}</strong></div>
     <div class="confirmation-row"><span>Status</span><strong>${e(bookingStatusLabel(booking.bookingStatus))}</strong></div>
     <div class="confirmation-row"><span>Payment</span><strong>${e(paymentLabel(booking))}</strong></div>
@@ -1208,7 +1287,7 @@ function resetBookingFlow(options = {}) {
   state.paymentDraft = null;
   state.confirmation = null;
   elements.bookingForm.reset();
-  elements.bookingForm.classList.add('hidden');
+  hideTravellerStep();
   elements.paymentStatus.textContent = '';
   elements.bookingStatus.textContent = '';
   elements.paymentSummary.innerHTML = '<div><span>Status</span><strong>No pending booking</strong></div>';
@@ -1231,7 +1310,9 @@ async function handleGuestPayment(pending, passengers) {
         seatNumbers: [state.selectedSeat],
         contactPhone: pending.passengerPhone,
         contactEmail: pending.contactEmail || null,
-        passengers
+        passengers,
+        boardingStopId: pending.boardingStop?.id ?? null,
+        droppingStopId: pending.droppingStop?.id ?? null
       })
     });
     const tokenHeader = { 'X-Guest-Token': guestToken };
@@ -1265,7 +1346,7 @@ async function handleGuestPayment(pending, passengers) {
   renderConfirmation(response);
   setFlowStep('confirmation', 'Payment received. Your booking is confirmed.');
   elements.bookingForm.reset();
-  elements.bookingForm.classList.add('hidden');
+  hideTravellerStep();
   if (state.selectedSchedule) await loadSeats(state.selectedSchedule.id, false, true);
 }
 
@@ -1288,7 +1369,9 @@ async function handlePaymentAction() {
     passengerName: pending.passengerName,
     passengerPhone: pending.passengerPhone,
     paymentMode: pending.paymentMode,
-    passengers
+    passengers,
+    boardingStopId: pending.boardingStop?.id ?? null,
+    droppingStopId: pending.droppingStop?.id ?? null
   };
 
   try {
@@ -1347,7 +1430,7 @@ async function handlePaymentAction() {
     }
 
     elements.bookingForm.reset();
-    elements.bookingForm.classList.add('hidden');
+    hideTravellerStep();
     await loadMyBookings();
     if (isAdmin()) {
       await loadAdminDashboard();
@@ -1544,9 +1627,22 @@ elements.bookingForm.addEventListener('submit', async event => {
   event.preventDefault();
   if (!state.selectedSchedule || !state.selectedSeat) return;
   const phone = normalizeIndianMobile(document.getElementById('book-phone').value);
+  const boarding = state.stops?.boarding || [];
+  const dropping = state.stops?.dropping || [];
+  const boardingStop = chosenStop('boarding-stop', boarding);
+  const droppingStop = chosenStop('dropping-stop', dropping);
+  const stopProblem = boarding.length && !boardingStop
+    ? 'Choose a boarding point.'
+    : dropping.length && !droppingStop ? 'Choose a dropping point.' : null;
+  if (stopProblem) {
+    elements.pointsStatus.textContent = stopProblem;
+    elements.pointsStatus.className = 'summary status-err';
+    return;
+  }
+  state.chosenStops = { boardingId: boardingStop?.id ?? null, droppingId: droppingStop?.id ?? null };
   if (!phone) {
-    elements.bookingStatus.textContent = 'Enter a valid 10-digit Indian mobile number.';
-    elements.bookingStatus.className = 'summary status-err';
+    elements.pointsStatus.textContent = 'Enter a valid 10-digit Indian mobile number.';
+    elements.pointsStatus.className = 'summary status-err';
     document.getElementById('book-phone').focus();
     return;
   }
@@ -1559,7 +1655,9 @@ elements.bookingForm.addEventListener('submit', async event => {
     passengerPhone: phone,
     contactEmail: document.getElementById('book-email').value.trim(),
     // The server refuses pay-on-board for guests; the select already disables it.
-    paymentMode: isGuest ? 'ONLINE' : document.getElementById('book-payment').value
+    paymentMode: isGuest ? 'ONLINE' : document.getElementById('book-payment').value,
+    boardingStop,
+    droppingStop
   };
   state.paymentDraft = null;
   state.confirmation = null;
@@ -1569,6 +1667,22 @@ elements.bookingForm.addEventListener('submit', async event => {
 });
 
 elements.paymentActionBtn.addEventListener('click', handlePaymentAction);
+
+document.getElementById('seat-continue-btn').addEventListener('click', openPointsStep);
+
+// Remember the stops as soon as they are picked, so "Back to seats" and back keeps them.
+document.getElementById('view-points')?.addEventListener('change', event => {
+  if (!state.chosenStops) return;
+  const id = Number(event.target.value);
+  if (event.target.name === 'boarding-stop') state.chosenStops.boardingId = id;
+  if (event.target.name === 'dropping-stop') state.chosenStops.droppingId = id;
+});
+
+document.getElementById('back-to-seats-from-points').addEventListener('click', async () => {
+  if (state.selectedSchedule) {
+    await loadSeats(state.selectedSchedule.id, true, true);
+  }
+});
 
 document.getElementById('back-to-search').addEventListener('click', () => {
   resetBookingFlow({ goToSearch: true });

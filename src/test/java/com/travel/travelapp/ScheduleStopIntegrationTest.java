@@ -144,6 +144,7 @@ class ScheduleStopIntegrationTest {
                 .andExpect(jsonPath("$.boarding.length()").value(3))
                 .andExpect(jsonPath("$.boarding[0].name").value("Gandhi Maidan (Gate 2)"))
                 .andExpect(jsonPath("$.boarding[0].type").value("BOARDING"))
+                .andExpect(jsonPath("$.boarding[0].sample").value(true))
                 .andExpect(jsonPath("$.boarding[0].time").value(schedule.getTravelDate() + "T08:00:00"))
                 .andExpect(jsonPath("$.boarding[2].name").value("Mithapur Bus Stand"))
                 .andExpect(jsonPath("$.boarding[2].time").value(schedule.getTravelDate() + "T08:30:00"))

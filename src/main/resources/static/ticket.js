@@ -57,6 +57,14 @@
   }
 
   // Keeps paise when there are any: 75% of ₹330 is ₹247.50.
+  // "Patna Junction, 08:15 (Sample stop - Mahavir Mandir side)"; marks a drop on the next day.
+  function stopText(stop, travelDate) {
+    if (!stop) return '';
+    const time = stop.time ? stop.time.slice(11, 16) : '';
+    const nextDay = stop.time && travelDate && stop.time.slice(0, 10) !== travelDate ? ' (next day)' : '';
+    return `${stop.name}${time ? `, ${time}${nextDay}` : ''}${stop.landmark ? ` (${stop.landmark})` : ''}`;
+  }
+
   function formatAmount(amount) {
     const value = Number(amount || 0);
     const digits = Number.isInteger(value) ? 0 : 2;
@@ -95,7 +103,8 @@
       <div class="confirmation-row"><span>Status</span><strong class="${cancelled ? 'ticket-cancelled' : ''}">${cancelled ? 'Cancelled' : 'Booked'}</strong></div>
       <div class="confirmation-row"><span>Route</span><strong>${e(ticket.source)} → ${e(ticket.destination)}</strong></div>
       <div class="confirmation-row"><span>Travel</span><strong>${formatDate(ticket.travelDate)} | ${formatTime(ticket.departureTime)}</strong></div>
-      <div class="confirmation-row"><span>Boarding</span><strong>${e(ticket.boardingPoint || '-')}</strong></div>
+      <div class="confirmation-row"><span>Boarding</span><strong>${e(stopText(ticket.boardingStop, ticket.travelDate) || ticket.boardingPoint || '-')}</strong></div>
+      ${ticket.droppingStop ? `<div class="confirmation-row"><span>Dropping</span><strong>${e(stopText(ticket.droppingStop, ticket.travelDate))}</strong></div>` : ''}
       <div class="confirmation-row"><span>Bus</span><strong>${e(BUS_TYPES[ticket.busType] || ticket.busType || '-')}</strong></div>
       <div class="confirmation-row"><span>Passengers</span><strong>${passengers || '-'}</strong></div>
       <div class="confirmation-row"><span>Payment</span><strong>${e(paymentLabel(ticket))}</strong></div>

@@ -245,7 +245,7 @@ p {
   padding: 0;
   margin: 0 0 20px;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -2523,7 +2523,7 @@ select {
   }
 
   .stepper {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 6px;
     margin-bottom: 12px;
   }
@@ -2693,4 +2693,84 @@ select {
   color: #fff;
   font-size: 11px;
   font-weight: 800;
+}
+
+/* ----- Boarding and dropping points step ----- */
+.stops-shell {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.stop-list {
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 16px;
+  padding: 12px 14px 14px;
+  margin: 0;
+  min-width: 0;
+  background: #fff;
+}
+
+.stop-list legend {
+  font-weight: 700;
+  padding: 0 6px;
+}
+
+.stop-options {
+  display: grid;
+  gap: 8px;
+}
+
+.stop-option {
+  display: grid;
+  grid-template-columns: auto 58px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.stop-option:has(input:checked) {
+  border-color: var(--brand, #c2410c);
+  background: rgba(194, 65, 12, 0.06);
+}
+
+.stop-option input {
+  margin-top: 3px;
+}
+
+.stop-time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stop-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stop-text small {
+  color: #64748b;
+}
+
+.stops-sample-note {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fef9c3;
+  color: #713f12;
+}
+
+.seat-continue {
+  align-self: start;
+}
+
+@media (max-width: 720px) {
+  .stops-shell {
+    grid-template-columns: 1fr;
+  }
 }
