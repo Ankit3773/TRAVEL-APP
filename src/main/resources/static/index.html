@@ -32,7 +32,6 @@
         </div>
         <div class="hero-badges">
           <span class="hero-pill">Bihar routes</span>
-          <span class="hero-pill">Seat polling enabled</span>
           <span class="hero-pill">Marriage charter</span>
         </div>
       </div>
@@ -65,8 +64,7 @@
       <section class="card booking-shell full-width">
         <div class="workflow-head">
           <div>
-            <p class="section-tag">Customer Journey</p>
-            <h2>Book in five clear steps</h2>
+            <h2>Book your bus ticket</h2>
           </div>
           <div id="flow-status" class="flow-status">Start by searching a route.</div>
         </div>
@@ -83,9 +81,8 @@
           <div class="booking-main">
             <section id="view-search" class="flow-view active">
               <div class="view-copy">
-                <p class="section-tag">Home Page</p>
                 <h3>Find the next bus</h3>
-                <p>Use the search block to move into the booking flow. If the selected date has no service, the app falls back to the nearest available schedules.</p>
+                <p>Pick your route and date. If no bus runs that day, we show the next available trips.</p>
               </div>
 
               <form id="search-form" class="search-modern-form">
@@ -142,32 +139,14 @@
                 </div>
               </form>
 
-              <div class="search-highlights">
-                <div class="highlight-card">
-                  <span class="highlight-label">Tourism routes</span>
-                  <strong id="tourism-count">0</strong>
-                  <p>Dedicated Bihar sightseeing circuits.</p>
-                </div>
-                <div class="highlight-card">
-                  <span class="highlight-label">Active route pairs</span>
-                  <strong id="route-count">0</strong>
-                  <p>Searchable intercity and tourism travel links.</p>
-                </div>
-                <div class="highlight-card">
-                  <span class="highlight-label">Payment options</span>
-                  <strong>2</strong>
-                  <p>Pay on board or mock online checkout.</p>
-                </div>
-              </div>
               <div id="search-status" class="summary"></div>
             </section>
 
             <section id="view-buses" class="flow-view hidden">
               <div class="view-header-row">
                 <div>
-                  <p class="section-tag">Bus List Page</p>
                   <h3>Available buses</h3>
-                  <p id="bus-list-copy" class="hint">Pick one schedule to open seat selection.</p>
+                  <p id="bus-list-copy" class="hint">Pick a bus to choose your seat.</p>
                 </div>
                 <button type="button" id="back-to-search" class="ghost-btn">Back to search</button>
               </div>
@@ -177,9 +156,8 @@
             <section id="view-seats" class="flow-view hidden">
               <div class="view-header-row">
                 <div>
-                  <p class="section-tag">Seat Selection Page</p>
                   <h3>Select a seat and traveller details</h3>
-                  <p class="hint">Seat data refreshes automatically while this page is open.</p>
+                  <p class="hint">Seat availability updates automatically.</p>
                 </div>
                 <button type="button" id="back-to-buses" class="ghost-btn">Change bus</button>
               </div>
@@ -206,8 +184,8 @@
                   <label>Passenger Phone<input id="book-phone" type="text" required /></label>
                   <label>Payment Mode
                     <select id="book-payment">
-                      <option value="PAY_ON_BOARD">PAY_ON_BOARD</option>
-                      <option value="ONLINE">ONLINE</option>
+                      <option value="PAY_ON_BOARD">Pay on board</option>
+                      <option value="ONLINE">Pay online</option>
                     </select>
                   </label>
                   <button type="submit">Continue</button>
@@ -219,9 +197,8 @@
             <section id="view-payment" class="flow-view hidden">
               <div class="view-header-row">
                 <div>
-                  <p class="section-tag">Payment Page</p>
                   <h3>Review and complete booking</h3>
-                  <p class="hint">ONLINE uses the mock gateway. PAY_ON_BOARD confirms without online capture.</p>
+                  <p class="hint">Check your trip details, then complete your booking.</p>
                 </div>
                 <button type="button" id="back-to-seats" class="ghost-btn">Back to seats</button>
               </div>
@@ -233,8 +210,8 @@
                 </div>
 
                 <div class="payment-action-card">
-                  <h4 id="payment-action-title">Payment Action</h4>
-                  <p id="payment-action-copy" class="hint">Create a payment session or confirm pay-on-board.</p>
+                  <h4 id="payment-action-title">Payment</h4>
+                  <p id="payment-action-copy" class="hint">Choose how you'd like to pay.</p>
                   <button id="payment-action-btn" type="button">Continue</button>
                   <div id="payment-status" class="summary"></div>
                 </div>
@@ -243,7 +220,6 @@
 
             <section id="view-confirmation" class="flow-view hidden">
               <div class="confirmation-shell">
-                <p class="section-tag">Booking Confirmation Page</p>
                 <h3>Booking completed</h3>
                 <p class="hint">Your seat is confirmed. Details are below.</p>
                 <div id="confirmation-card" class="confirmation-card"></div>
@@ -266,14 +242,6 @@
               </div>
             </div>
 
-            <div class="side-card">
-              <p class="section-tag">Flow Notes</p>
-              <ul class="notes-list">
-                <li>Search results become the dedicated bus list page.</li>
-                <li>Seat view auto-refreshes while active for near-real-time availability.</li>
-                <li>ONLINE goes through lock, checkout, and verify before confirmation.</li>
-              </ul>
-            </div>
           </aside>
         </div>
       </section>
@@ -281,15 +249,15 @@
       <section class="card" id="my-bookings-section">
         <div class="section-head section-head-split">
           <div>
-            <p class="section-tag">Customer History</p>
+            <p class="section-tag">Your trips</p>
             <h2>My bookings</h2>
           </div>
           <div class="section-actions">
             <label class="inline-control">Status
               <select id="my-bookings-status">
-                <option value="">ALL</option>
-                <option value="BOOKED">BOOKED</option>
-                <option value="CANCELLED">CANCELLED</option>
+                <option value="">All</option>
+                <option value="BOOKED">Booked</option>
+                <option value="CANCELLED">Cancelled</option>
               </select>
             </label>
             <button id="my-bookings-refresh" type="button" class="secondary compact-btn">Refresh</button>
@@ -303,7 +271,7 @@
       <section class="card">
         <div class="section-head">
           <div>
-            <p class="section-tag">Route Network</p>
+            <p class="section-tag">Where we go</p>
             <h2>Active routes</h2>
           </div>
         </div>

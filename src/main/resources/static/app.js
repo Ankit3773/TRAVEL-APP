@@ -9,8 +9,6 @@ const BOOKING_WINDOW_DAYS = Math.max(parseInt(APP_CONFIG.bookingWindowDays, 10) 
 const elements = {
   routes: document.getElementById('route-list'),
   tourismRoutes: document.getElementById('tourism-route-list'),
-  routeCount: document.getElementById('route-count'),
-  tourismCount: document.getElementById('tourism-count'),
   scheduleList: document.getElementById('schedule-list'),
   seatSummary: document.getElementById('seat-summary'),
   seatGrid: document.getElementById('seat-grid'),
@@ -242,8 +240,23 @@ function formatPaymentStatus(booking) {
   return booking.paymentStatus || 'PENDING';
 }
 
+// Customer-facing wording for the enums the API returns.
+function paymentModeLabel(mode) {
+  return mode === 'ONLINE' ? 'Pay online' : mode === 'PAY_ON_BOARD' ? 'Pay on board' : '-';
+}
+
+function paymentLabel(booking) {
+  if (booking.paymentMode === 'PAY_ON_BOARD') return 'Pay on board';
+  return formatPaymentStatus(booking) === 'PAID' ? 'Paid online' : 'Payment pending';
+}
+
+function bookingStatusLabel(status) {
+  const normalized = normalizeBookingStatus(status);
+  return normalized === 'BOOKED' ? 'Booked' : normalized === 'CANCELLED' ? 'Cancelled' : normalized || '-';
+}
+
 function statusFilterLabel(status) {
-  return status ? normalizeBookingStatus(status) : 'ALL';
+  return status ? bookingStatusLabel(status).toLowerCase() : 'this filter';
 }
 
 async function api(url, options = {}) {
@@ -296,7 +309,7 @@ function flowMessageForStep(step) {
     case 'buses':
       return 'Review matching schedules and choose one bus.';
     case 'seats':
-      return 'Select a free seat while availability keeps refreshing.';
+      return 'Choose a free seat.';
     case 'payment':
       return 'Review the trip and finish the payment step.';
     case 'confirmation':
@@ -313,10 +326,10 @@ function scheduleRouteLabel(schedule) {
 
 function selectedPaymentLabel() {
   if (state.confirmation) {
-    return `${state.confirmation.paymentMode} / ${state.confirmation.paymentStatus}`;
+    return paymentLabel(state.confirmation);
   }
   if (state.pendingTraveller) {
-    return state.pendingTraveller.paymentMode;
+    return paymentModeLabel(state.pendingTraveller.paymentMode);
   }
   return 'Not selected';
 }
@@ -340,7 +353,6 @@ function updateJourneySummary() {
 
 function renderRoutes(routes) {
   state.routeList = routes;
-  elements.routeCount.textContent = String(routes.length);
   if (!routes.length) {
     elements.routes.innerHTML = '<div class="item muted">No routes found.</div>';
     return;
@@ -358,7 +370,6 @@ function renderRoutes(routes) {
 
 function renderTourismRoutes(routes) {
   state.tourismRouteList = routes;
-  elements.tourismCount.textContent = String(routes.length);
   if (!routes.length) {
     elements.tourismRoutes.innerHTML = '<div class="item muted">No tourism routes available right now.</div>';
     return;
@@ -398,7 +409,7 @@ function renderSchedules(schedules) {
           <span class="bus-chip">${schedule.route.distanceKm} km</span>
         </div>
         <div class="summary-row summary-row-bus">
-          <span class="hint">Schedule #${schedule.id}</span>
+          <span class="hint">${schedule.boardingPoint ? `Boards at ${e(schedule.boardingPoint)}` : ''}</span>
           <button type="button" data-schedule-id="${schedule.id}">Choose Seats</button>
         </div>
       </article>
@@ -436,7 +447,7 @@ function renderSeats(data) {
   }
 
   elements.seatSummary.textContent =
-    `Schedule ${data.tripScheduleId}: ${data.bookedSeats.length} booked, ${lockedSeats.length} locked, ${data.availableSeats.length} available out of ${data.totalSeats}. Auto-refresh every ${POLL_INTERVAL_MS / 1000}s.`;
+    `${data.availableSeats.length} of ${data.totalSeats} seats available`;
 
   elements.seatGrid.innerHTML = Array.from({ length: data.totalSeats }, (_, index) => index + 1)
     .map(num => {
@@ -599,7 +610,7 @@ async function loadSeats(scheduleId, activateStep = true, silent = false) {
     const data = await api(`/api/schedules/${scheduleId}/seats`);
     renderSeats(data);
     if (activateStep) {
-      setFlowStep('seats', `Seat Selection Page ready for ${scheduleRouteLabel(state.selectedSchedule)}.`);
+      setFlowStep('seats', `Choose a seat for ${scheduleRouteLabel(state.selectedSchedule)}.`);
     }
     if ((activateStep || state.currentStep === 'seats') && data.bookingOpen !== false) {
       startSeatPolling();
@@ -627,15 +638,15 @@ function renderPaymentSummary() {
     <div><span>Passenger</span><strong>${e(pending.passengerName)}</strong></div>
     <div><span>Phone</span><strong>${e(pending.passengerPhone)}</strong></div>
     <div><span>Fare</span><strong>${formatAmount(schedule.baseFare)}</strong></div>
-    <div><span>Payment Mode</span><strong>${e(pending.paymentMode)}</strong></div>
+    <div><span>Payment</span><strong>${e(paymentModeLabel(pending.paymentMode))}</strong></div>
   `;
 }
 
 function refreshPaymentAction() {
   const pending = state.pendingTraveller;
   if (!pending) {
-    elements.paymentActionTitle.textContent = 'Payment Action';
-    elements.paymentActionCopy.textContent = 'Create a payment session or confirm pay-on-board.';
+    elements.paymentActionTitle.textContent = 'Payment';
+    elements.paymentActionCopy.textContent = "Choose how you'd like to pay.";
     elements.paymentActionBtn.textContent = 'Continue';
     elements.paymentActionBtn.disabled = true;
     return;
@@ -644,21 +655,21 @@ function refreshPaymentAction() {
   elements.paymentActionBtn.disabled = false;
 
   if (pending.paymentMode === 'ONLINE' && !state.paymentDraft) {
-    elements.paymentActionTitle.textContent = 'Create Mock Checkout';
-    elements.paymentActionCopy.textContent = 'A seat lock and mock payment session will be created first.';
+    elements.paymentActionTitle.textContent = 'Pay online';
+    elements.paymentActionCopy.textContent = 'We hold your seat for a few minutes while you pay.';
     elements.paymentActionBtn.textContent = 'Start payment';
     return;
   }
 
   if (pending.paymentMode === 'ONLINE' && state.paymentDraft) {
-    elements.paymentActionTitle.textContent = 'Complete Mock Payment';
-    elements.paymentActionCopy.textContent = `Session ${state.paymentDraft.paymentSessionId} is ready. Verify it to finalize the booking.`;
+    elements.paymentActionTitle.textContent = 'Complete payment';
+    elements.paymentActionCopy.textContent = 'Your seat is held. Complete the payment to confirm your booking.';
     elements.paymentActionBtn.textContent = 'Complete payment';
     return;
   }
 
-  elements.paymentActionTitle.textContent = 'Confirm Pay On Board';
-  elements.paymentActionCopy.textContent = 'This final step creates the booking with payment status PENDING.';
+  elements.paymentActionTitle.textContent = 'Pay on board';
+  elements.paymentActionCopy.textContent = 'Pay the conductor when you board. Your seat is confirmed now.';
   elements.paymentActionBtn.textContent = 'Confirm booking';
 }
 
@@ -669,10 +680,9 @@ function renderConfirmation(booking) {
     <div class="confirmation-row"><span>Travel</span><strong>${formatDisplayDate(booking.travelDate)} | ${formatTime(booking.departureTime)}</strong></div>
     <div class="confirmation-row"><span>Seats</span><strong>${e(formatSeatNumbers(booking))}</strong></div>
     <div class="confirmation-row"><span>Passenger</span><strong>${e(booking.passengerName)}</strong></div>
-    <div class="confirmation-row"><span>Booking Status</span><strong>${e(normalizeBookingStatus(booking.bookingStatus))}</strong></div>
-    <div class="confirmation-row"><span>Payment</span><strong>${e(booking.paymentMode)} / ${e(formatPaymentStatus(booking))}</strong></div>
+    <div class="confirmation-row"><span>Status</span><strong>${e(bookingStatusLabel(booking.bookingStatus))}</strong></div>
+    <div class="confirmation-row"><span>Payment</span><strong>${e(paymentLabel(booking))}</strong></div>
     <div class="confirmation-row"><span>Amount</span><strong>${formatAmount(booking.amount)}</strong></div>
-    <div class="confirmation-row"><span>Reference</span><strong>${e(booking.paymentReference || booking.paymentSessionId || 'Not required')}</strong></div>
   `;
 }
 
@@ -731,21 +741,21 @@ function renderMyBookings(pageData) {
   }
 
   elements.myBookingsSummary.textContent =
-    `Showing ${startIndex}-${endIndex} of ${pageData.totalElements} booking(s) | Filter: ${statusLabel}`;
+    `Showing ${startIndex}-${endIndex} of ${pageData.totalElements} booking(s)`;
 
   elements.myBookings.innerHTML = items.map(booking => `
     <div class="item">
       <div class="row">
         <strong>${e(booking.source)} -> ${e(booking.destination)}</strong>
-        <span class="info-pill">${e(normalizeBookingStatus(booking.bookingStatus))} | ${e(formatPaymentStatus(booking))}</span>
+        <span class="info-pill">${e(bookingStatusLabel(booking.bookingStatus))} | ${e(paymentLabel(booking))}</span>
       </div>
       <div class="row muted">
-        <span>${e(booking.busNumber)} | Seat(s) ${e(formatSeatNumbers(booking))} | ${formatDisplayDate(booking.travelDate)} ${formatTime(booking.departureTime)}</span>
+        <span>Seat(s) ${e(formatSeatNumbers(booking))} | ${formatDisplayDate(booking.travelDate)} ${formatTime(booking.departureTime)}</span>
         <span>${formatAmount(booking.amount)}</span>
       </div>
       <div class="row muted">
         <span>Booked ${formatDateTime(booking.bookedAt)}</span>
-        <span>${e(booking.paymentMode)}${booking.paymentReference ? ` | Ref ${e(booking.paymentReference)}` : ''}</span>
+        <span>${e(paymentModeLabel(booking.paymentMode))}</span>
       </div>
       <div class="row">
         <span class="muted">Booking #${e(booking.bookingId)}${booking.cancelledAt ? ` | Cancelled ${formatDateTime(booking.cancelledAt)}` : ''}</span>
@@ -1141,7 +1151,7 @@ async function handlePaymentAction() {
         amount: checkout.amount,
         paymentGateway: checkout.paymentGateway
       };
-      elements.paymentStatus.textContent = `Payment session ${checkout.paymentSessionId} created for ${formatAmount(checkout.amount)}.`;
+      elements.paymentStatus.textContent = `Seat held. Amount to pay: ${formatAmount(checkout.amount)}.`;
       elements.paymentStatus.className = 'summary status-ok';
       refreshPaymentAction();
       updateJourneySummary();

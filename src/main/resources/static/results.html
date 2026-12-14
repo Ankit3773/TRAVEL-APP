@@ -139,23 +139,6 @@
               </div>
             </form>
 
-            <div class="search-highlights">
-              <div class="highlight-card">
-                <span class="highlight-label">Tourism routes</span>
-                <strong id="tourism-count">0</strong>
-                <p>Dedicated Bihar sightseeing circuits.</p>
-              </div>
-              <div class="highlight-card">
-                <span class="highlight-label">Active route pairs</span>
-                <strong id="route-count">0</strong>
-                <p>Searchable intercity and tourism travel links.</p>
-              </div>
-              <div class="highlight-card">
-                <span class="highlight-label">Payment options</span>
-                <strong>2</strong>
-                <p>Pay on board or mock online checkout.</p>
-              </div>
-            </div>
             <div id="search-status" class="summary"></div>
           </section>
 
@@ -170,7 +153,7 @@
             <div class="results-search-shell">
               <div class="results-search-card">
                 <div class="results-search-segment">
-                  <span class="results-search-label">From -> To</span>
+                  <span class="results-search-label">From → To</span>
                   <strong id="bus-results-route">Loading route</strong>
                 </div>
                 <div class="results-search-segment">
@@ -188,9 +171,9 @@
               <div class="results-toolbar-group">
                 <label class="inline-control">Bus Type
                   <select id="schedule-filter-bus-type">
-                    <option value="">ALL</option>
+                    <option value="">All</option>
                     <option value="AC">AC</option>
-                    <option value="NON_AC">NON_AC</option>
+                    <option value="NON_AC">Non-AC</option>
                   </select>
                 </label>
                 <label class="inline-control">Route Type
@@ -243,7 +226,7 @@
             <div class="view-header-row">
               <div>
                 <h3>Select a seat and traveller details</h3>
-                <p class="hint">Seat data refreshes automatically while this page is open.</p>
+                <p class="hint">Seat availability updates automatically.</p>
               </div>
               <button type="button" id="back-to-buses" class="ghost-btn">Change bus</button>
             </div>
@@ -270,8 +253,8 @@
                 <label>Passenger Phone<input id="book-phone" type="text" required /></label>
                 <label>Payment Mode
                   <select id="book-payment">
-                    <option value="PAY_ON_BOARD">PAY_ON_BOARD</option>
-                    <option value="ONLINE">ONLINE</option>
+                    <option value="PAY_ON_BOARD">Pay on board</option>
+                    <option value="ONLINE">Pay online</option>
                   </select>
                 </label>
                 <button type="submit">Continue</button>
@@ -317,8 +300,8 @@
               </div>
 
               <div class="payment-action-card">
-                <h4 id="payment-action-title">Payment Action</h4>
-                <p id="payment-action-copy" class="hint">Create a payment session or confirm pay-on-board.</p>
+                <h4 id="payment-action-title">Payment</h4>
+                <p id="payment-action-copy" class="hint">Choose how you&#39;d like to pay.</p>
                 <label id="payment-id-field" class="hidden">
                   <span id="payment-id-label">Payment ID</span>
                   <input id="payment-id-input" type="text" placeholder="Enter payment ID from gateway" autocomplete="off" />
@@ -382,10 +365,9 @@
         <div class="section-actions">
           <label class="inline-control">Status
             <select id="my-bookings-status">
-              <option value="">ALL</option>
-              <option value="BOOKED">BOOKED</option>
-              <option value="CANCELLED">CANCELLED</option>
-              <option value="LOCKED">LOCKED</option>
+              <option value="">All</option>
+              <option value="BOOKED">Booked</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
           </label>
           <button id="my-bookings-refresh" type="button" class="secondary compact-btn">Refresh</button>
