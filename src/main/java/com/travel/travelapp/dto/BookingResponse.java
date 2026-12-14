@@ -21,6 +21,8 @@ public class BookingResponse {
     private BigDecimal refundAmount;
     private Integer refundPercent;
     private Integer refundSlabMinHours;
+    private StopResponse boardingStop;
+    private StopResponse droppingStop;
     private Long tripScheduleId;
     private LocalDate travelDate;
     private LocalTime departureTime;

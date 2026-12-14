@@ -6,6 +6,7 @@ import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -47,6 +48,16 @@ public class Booking {
     // seat is only locked and on bookings made before PNRs existed. Unique; NULLs never clash.
     @Column(name = "pnr", length = 10)
     private String pnr;
+
+    // Where the passenger gets on and off; both belong to tripSchedule (checked by
+    // ScheduleStopService). Null on bookings made before stops existed.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "boarding_stop_id")
+    private TripScheduleStop boardingStop;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "dropping_stop_id")
+    private TripScheduleStop droppingStop;
 
     @Column(nullable = false, length = 80)
     private String passengerName;

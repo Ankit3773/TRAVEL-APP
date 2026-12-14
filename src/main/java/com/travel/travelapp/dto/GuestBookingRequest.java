@@ -42,4 +42,8 @@ public class GuestBookingRequest {
     @NotEmpty
     @Size(max = MAX_SEATS)
     private List<@Valid @NotNull PassengerRequest> passengers;
+
+    // Where the passenger chose to get on and off (null on bookings made before stops existed).
+    private Long boardingStopId;
+    private Long droppingStopId;
 }

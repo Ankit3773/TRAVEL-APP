@@ -24,6 +24,8 @@ public record TicketResponse(
         LocalTime arrivalTime,
         String boardingPoint,
         String droppingPoint,
+        StopResponse boardingStop,
+        StopResponse droppingStop,
         String busType,
         List<Passenger> passengers,
         BigDecimal amount,

@@ -1,6 +1,7 @@
 package com.travel.travelapp.service;
 
 import com.travel.travelapp.dto.RefundQuoteResponse;
+import com.travel.travelapp.dto.StopResponse;
 import com.travel.travelapp.dto.TicketResponse;
 import com.travel.travelapp.entity.Booking;
 import com.travel.travelapp.entity.BookingSeat;
@@ -100,6 +101,8 @@ public class TicketService {
                 schedule.getArrivalTime(),
                 schedule.getBoardingPoint(),
                 schedule.getDroppingPoint(),
+                StopResponse.of(booking.getBoardingStop()),
+                StopResponse.of(booking.getDroppingStop()),
                 schedule.getBus().getBusType().name(),
                 passengers,
                 booking.getAmount(),

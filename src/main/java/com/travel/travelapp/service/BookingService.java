@@ -10,6 +10,7 @@ import com.travel.travelapp.dto.PassengerRequest;
 import com.travel.travelapp.dto.RefundQuoteResponse;
 import com.travel.travelapp.dto.PaymentCheckoutResponse;
 import com.travel.travelapp.dto.SeatAvailabilityResponse;
+import com.travel.travelapp.dto.StopResponse;
 import com.travel.travelapp.dto.VerifyPaymentRequest;
 import com.travel.travelapp.entity.AppUser;
 import com.travel.travelapp.entity.Booking;
@@ -74,6 +75,7 @@ public class BookingService {
     private final BookingCutoffPolicy bookingCutoff;
     private final PnrGenerator pnrGenerator;
     private final CancellationService cancellationService;
+    private final ScheduleStopService scheduleStopService;
 
     @Value("${app.booking.lock-minutes:5}")
     private long seatLockMinutes;
@@ -140,7 +142,7 @@ public class BookingService {
 
         Booking lockBooking = newBookingForSeats(
                 request.getTripScheduleId(), request.getSeatNumber(), request.getSeatNumbers(),
-                request.getPassengers(), now);
+                request.getPassengers(), request.getBoardingStopId(), request.getDroppingStopId(), now);
         lockBooking.setBookedByUser(requireUser(userEmail));
         lockBooking.setPassengerName(request.getPassengerName().trim());
         lockBooking.setPassengerPhone(request.getPassengerPhone().trim());
@@ -166,7 +168,8 @@ public class BookingService {
         purgeExpiredLocks(now);
 
         Booking lockBooking = newBookingForSeats(
-                request.getTripScheduleId(), null, request.getSeatNumbers(), request.getPassengers(), now);
+                request.getTripScheduleId(), null, request.getSeatNumbers(), request.getPassengers(),
+                request.getBoardingStopId(), request.getDroppingStopId(), now);
         String guestToken = GuestBookingTokens.newToken();
         lockBooking.setBookedByUser(null);
         lockBooking.setGuestTokenHash(GuestBookingTokens.hash(guestToken));
@@ -223,7 +226,7 @@ public class BookingService {
 
         Booking booking = newBookingForSeats(
                 request.getTripScheduleId(), request.getSeatNumber(), request.getSeatNumbers(),
-                request.getPassengers(), now);
+                request.getPassengers(), request.getBoardingStopId(), request.getDroppingStopId(), now);
         booking.setBookedByUser(requireUser(userEmail));
         booking.setPassengerName(request.getPassengerName().trim());
         booking.setPassengerPhone(request.getPassengerPhone().trim());
@@ -487,10 +490,15 @@ public class BookingService {
             Integer seatNumber,
             List<Integer> seatNumbers,
             List<PassengerRequest> passengers,
+            Long boardingStopId,
+            Long droppingStopId,
             LocalDateTime now) {
         TripSchedule schedule = tripScheduleRepository.findByIdForUpdate(tripScheduleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule not found"));
         ensureBookable(schedule);
+        // Checked before the seats: the stops must belong to this trip and have the right type.
+        ScheduleStopService.ChosenStops stops =
+                scheduleStopService.resolveChosenStops(schedule, boardingStopId, droppingStopId);
 
         List<Integer> requestedSeatNumbers = validateSeatNumbers(
                 normalizeSeatNumbers(seatNumber, seatNumbers),
@@ -501,6 +509,8 @@ public class BookingService {
 
         Booking booking = new Booking();
         booking.setTripSchedule(schedule);
+        booking.setBoardingStop(stops.boarding());
+        booking.setDroppingStop(stops.dropping());
         booking.setPaymentStatus(PaymentStatus.PENDING);
         booking.setAmount(calculateAmount(schedule.getBaseFare(), requestedSeatNumbers.size()));
         booking.setBookedAt(now);
@@ -745,6 +755,8 @@ public class BookingService {
                 .refundAmount(booking.getRefundAmount())
                 .refundPercent(booking.getRefundPercent())
                 .refundSlabMinHours(booking.getRefundSlabMinHours())
+                .boardingStop(StopResponse.of(booking.getBoardingStop()))
+                .droppingStop(StopResponse.of(booking.getDroppingStop()))
                 .tripScheduleId(booking.getTripSchedule().getId())
                 .travelDate(booking.getTripSchedule().getTravelDate())
                 .departureTime(booking.getTripSchedule().getDepartureTime())
@@ -782,6 +794,8 @@ public class BookingService {
                 .refundAmount(booking.getRefundAmount())
                 .refundPercent(booking.getRefundPercent())
                 .refundSlabMinHours(booking.getRefundSlabMinHours())
+                .boardingStop(StopResponse.of(booking.getBoardingStop()))
+                .droppingStop(StopResponse.of(booking.getDroppingStop()))
                 .tripScheduleId(booking.getTripSchedule().getId())
                 .routeId(booking.getTripSchedule().getRoute().getId())
                 .travelDate(booking.getTripSchedule().getTravelDate())

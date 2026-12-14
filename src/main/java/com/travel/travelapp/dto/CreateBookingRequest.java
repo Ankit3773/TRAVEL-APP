@@ -38,4 +38,8 @@ public class CreateBookingRequest {
     // Optional for signed-in customers (older clients send none); one entry per seat when present.
     @Size(max = 6)
     private List<@Valid @NotNull PassengerRequest> passengers;
+
+    // Where the passenger chose to get on and off (null on bookings made before stops existed).
+    private Long boardingStopId;
+    private Long droppingStopId;
 }
