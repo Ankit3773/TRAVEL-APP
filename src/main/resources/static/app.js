@@ -65,6 +65,8 @@ const state = {
   routeList: [],
   tourismRouteList: [],
   schedules: [],
+  // What the customer last searched for, so the journey snapshot can show it before a bus is picked.
+  lastSearch: null,
   selectedSchedule: null,
   selectedSeat: null,
   seatData: null,
@@ -331,8 +333,16 @@ function flowMessageForStep(step) {
   }
 }
 
+function searchRouteLabel(search) {
+  if (!search) return null;
+  if (search.source && search.destination) return `${search.source} → ${search.destination}`;
+  if (search.source) return `From ${search.source}`;
+  if (search.destination) return `To ${search.destination}`;
+  return null;
+}
+
 function scheduleRouteLabel(schedule) {
-  if (!schedule) return 'Not selected';
+  if (!schedule) return searchRouteLabel(state.lastSearch) || 'Not selected';
   return `${schedule.route.source} → ${schedule.route.destination}`;
 }
 
@@ -348,16 +358,16 @@ function selectedPaymentLabel() {
 
 function updateJourneySummary() {
   const schedule = state.selectedSchedule;
-  const date = state.confirmation?.travelDate || schedule?.travelDate;
+  const date = state.confirmation?.travelDate || schedule?.travelDate || state.lastSearch?.date;
   const busLabel = busTypeLabel(state.confirmation?.busType || schedule?.bus?.busType);
   const seatLabel = state.confirmation
     ? formatSeatNumbers(state.confirmation)
     : state.selectedSeat ?? 'Not selected';
 
   elements.journeySummary.innerHTML = `
-    <div><span>Route</span><strong>${scheduleRouteLabel(schedule)}</strong></div>
-    <div><span>Date</span><strong>${formatDisplayDate(date)}</strong></div>
-    <div><span>Bus</span><strong>${busLabel || 'Not selected'}</strong></div>
+    <div><span>Route</span><strong>${e(scheduleRouteLabel(schedule))}</strong></div>
+    <div><span>Date</span><strong>${date ? formatDisplayDate(date) : 'Not selected'}</strong></div>
+    <div><span>Bus</span><strong>${e(busLabel) || 'Not selected'}</strong></div>
     <div><span>Seat</span><strong>${seatLabel}</strong></div>
     <div><span>Payment</span><strong>${selectedPaymentLabel()}</strong></div>
   `;
@@ -1336,7 +1346,9 @@ elements.searchForm.addEventListener('submit', async event => {
   const source = document.getElementById('source').value.trim();
   const destination = document.getElementById('destination').value.trim();
   const date = elements.travelDate.value;
-  elements.searchStatus.textContent = 'Searching schedules...';
+  state.lastSearch = { source, destination, date };
+  updateJourneySummary();
+  elements.searchStatus.textContent = 'Searching buses...';
   elements.searchStatus.className = 'summary';
 
   const params = new URLSearchParams();
@@ -1351,7 +1363,7 @@ elements.searchForm.addEventListener('submit', async event => {
     return;
   }
 
-  let statusText = `${schedules.length} schedule(s) found.`;
+  let statusText = `${schedules.length} bus(es) found.`;
   let statusClass = 'summary status-ok';
 
   if (schedules.length === 0 && date) {
@@ -1385,7 +1397,7 @@ elements.searchForm.addEventListener('submit', async event => {
     : destination ? `To ${destination}`
     : 'All routes';
   elements.busListCopy.textContent = `${headerLabel} | ${schedules.length} option(s) available.`;
-  setFlowStep('buses', 'Bus List Page ready. Choose one schedule to continue.');
+  setFlowStep('buses', 'Choose a bus to continue.');
 });
 
 elements.bookingForm.addEventListener('submit', async event => {
@@ -1400,7 +1412,7 @@ elements.bookingForm.addEventListener('submit', async event => {
   state.confirmation = null;
   renderPaymentSummary();
   refreshPaymentAction();
-  setFlowStep('payment', 'Payment Page ready. Review the trip and continue.');
+  setFlowStep('payment', 'Review your trip and complete the booking.');
 });
 
 elements.paymentActionBtn.addEventListener('click', handlePaymentAction);
@@ -1411,7 +1423,7 @@ document.getElementById('back-to-search').addEventListener('click', () => {
 
 document.getElementById('back-to-buses').addEventListener('click', () => {
   stopSeatPolling();
-  setFlowStep('buses', 'Bus List Page ready. Choose another schedule if needed.');
+  setFlowStep('buses', 'Choose another bus if needed.');
 });
 
 document.getElementById('back-to-seats').addEventListener('click', async () => {
