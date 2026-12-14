@@ -639,6 +639,17 @@ p {
   align-items: flex-start;
 }
 
+.bus-card-top h4 {
+  margin: 0;
+}
+
+.bus-type-label {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--deep-blue);
+}
+
 .bus-line {
   display: flex;
   flex-wrap: wrap;

@@ -241,6 +241,18 @@ function formatPaymentStatus(booking) {
 }
 
 // Customer-facing wording for the enums the API returns.
+// Every bus in the fleet is a seater, so AC / NON_AC read as "AC Seater" / "Non-AC Seater".
+const BUS_TYPE_LABELS = {
+  AC: 'AC Seater',
+  NON_AC: 'Non-AC Seater',
+  SLEEPER: 'Sleeper',
+  SEATER: 'Seater'
+};
+
+function busTypeLabel(busType) {
+  return BUS_TYPE_LABELS[busType] || busType || '';
+}
+
 function paymentModeLabel(mode) {
   return mode === 'ONLINE' ? 'Pay online' : mode === 'PAY_ON_BOARD' ? 'Pay on board' : '-';
 }
@@ -321,7 +333,7 @@ function flowMessageForStep(step) {
 
 function scheduleRouteLabel(schedule) {
   if (!schedule) return 'Not selected';
-  return `${schedule.route.source} -> ${schedule.route.destination}`;
+  return `${schedule.route.source} → ${schedule.route.destination}`;
 }
 
 function selectedPaymentLabel() {
@@ -337,7 +349,7 @@ function selectedPaymentLabel() {
 function updateJourneySummary() {
   const schedule = state.selectedSchedule;
   const date = state.confirmation?.travelDate || schedule?.travelDate;
-  const busLabel = state.confirmation ? `#${state.confirmation.bookingId}` : schedule?.bus?.busNumber;
+  const busLabel = busTypeLabel(state.confirmation?.busType || schedule?.bus?.busType);
   const seatLabel = state.confirmation
     ? formatSeatNumbers(state.confirmation)
     : state.selectedSeat ?? 'Not selected';
@@ -361,7 +373,7 @@ function renderRoutes(routes) {
   elements.routes.innerHTML = routes
     .map(route => `
       <div class="item">
-        <div class="row"><strong>${e(route.source)} -> ${e(route.destination)}</strong><span>${e(route.distanceKm)} km</span></div>
+        <div class="row"><strong>${e(route.source)} → ${e(route.destination)}</strong><span>${e(route.distanceKm)} km</span></div>
         <div class="row muted"><span>${route.tourismRoute ? 'Tourism route' : 'Regular route'}</span><span>${route.active ? 'Active' : 'Inactive'}</span></div>
       </div>
     `)
@@ -378,7 +390,7 @@ function renderTourismRoutes(routes) {
   elements.tourismRoutes.innerHTML = routes
     .map(route => `
       <div class="item">
-        <div class="row"><strong>${e(route.source)} -> ${e(route.destination)}</strong><span>${e(route.distanceKm)} km</span></div>
+        <div class="row"><strong>${e(route.source)} → ${e(route.destination)}</strong><span>${e(route.distanceKm)} km</span></div>
         <div class="row muted"><span>Tourism Route</span><span>AC Fleet Circuit</span></div>
       </div>
     `)
@@ -397,13 +409,12 @@ function renderSchedules(schedules) {
       <article class="bus-card">
         <div class="bus-card-top">
           <div>
-            <p class="section-tag">${e(schedule.route.source)} to ${e(schedule.route.destination)}</p>
-            <h4>${e(schedule.bus.busNumber)}</h4>
+            <h4>${e(schedule.route.source)} → ${e(schedule.route.destination)}</h4>
+            <p class="bus-type-label">${e(busTypeLabel(schedule.bus.busType))}</p>
           </div>
           <strong>${formatAmount(schedule.baseFare)}</strong>
         </div>
         <div class="bus-line">
-          <span class="bus-chip">${e(schedule.bus.busType)}</span>
           <span class="bus-chip">${formatDisplayDate(schedule.travelDate)}</span>
           <span class="bus-chip">${formatTime(schedule.departureTime)} - ${formatTime(schedule.arrivalTime)}</span>
           <span class="bus-chip">${schedule.route.distanceKm} km</span>
@@ -630,9 +641,9 @@ function renderPaymentSummary() {
   }
 
   elements.paymentSummary.innerHTML = `
-    <div><span>Route</span><strong>${e(schedule.route.source)} -> ${e(schedule.route.destination)}</strong></div>
+    <div><span>Route</span><strong>${e(schedule.route.source)} → ${e(schedule.route.destination)}</strong></div>
     <div><span>Date</span><strong>${formatDisplayDate(schedule.travelDate)}</strong></div>
-    <div><span>Bus</span><strong>${e(schedule.bus.busNumber)} (${e(schedule.bus.busType)})</strong></div>
+    <div><span>Bus</span><strong>${e(busTypeLabel(schedule.bus.busType))}</strong></div>
     <div><span>Time</span><strong>${formatTime(schedule.departureTime)} - ${formatTime(schedule.arrivalTime)}</strong></div>
     <div><span>Seat</span><strong>${e(state.selectedSeat)}</strong></div>
     <div><span>Passenger</span><strong>${e(pending.passengerName)}</strong></div>
@@ -676,7 +687,8 @@ function refreshPaymentAction() {
 function renderConfirmation(booking) {
   elements.confirmationCard.innerHTML = `
     <div class="confirmation-row"><span>Booking ID</span><strong>#${e(booking.bookingId)}</strong></div>
-    <div class="confirmation-row"><span>Route</span><strong>${e(booking.source)} -> ${e(booking.destination)}</strong></div>
+    <div class="confirmation-row"><span>Route</span><strong>${e(booking.source)} → ${e(booking.destination)}</strong></div>
+    <div class="confirmation-row"><span>Bus</span><strong>${e(busTypeLabel(booking.busType))}</strong></div>
     <div class="confirmation-row"><span>Travel</span><strong>${formatDisplayDate(booking.travelDate)} | ${formatTime(booking.departureTime)}</strong></div>
     <div class="confirmation-row"><span>Seats</span><strong>${e(formatSeatNumbers(booking))}</strong></div>
     <div class="confirmation-row"><span>Passenger</span><strong>${e(booking.passengerName)}</strong></div>
@@ -746,7 +758,7 @@ function renderMyBookings(pageData) {
   elements.myBookings.innerHTML = items.map(booking => `
     <div class="item">
       <div class="row">
-        <strong>${e(booking.source)} -> ${e(booking.destination)}</strong>
+        <strong>${e(booking.source)} → ${e(booking.destination)}</strong>
         <span class="info-pill">${e(bookingStatusLabel(booking.bookingStatus))} | ${e(paymentLabel(booking))}</span>
       </div>
       <div class="row muted">
